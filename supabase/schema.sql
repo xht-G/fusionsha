@@ -306,7 +306,7 @@ begin
   end if;
 
   for i in 1..12 loop
-    v_code := upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 6));
+    v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
     begin
       insert into public.rooms (code, name, host_id, max_players)
       values (v_code, nullif(trim(coalesce(p_name, '')), ''), me.id, p_max_players)
@@ -484,6 +484,21 @@ create policy "avatars delete own"
     bucket_id = 'avatars'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- ------------------------------------------------------------
+-- Data API 权限（新版项目不保证 public 表的默认授权）
+-- ------------------------------------------------------------
+grant usage on schema public to anon, authenticated, service_role;
+grant select, update on public.profiles to authenticated;
+grant select on public.rooms to authenticated;
+grant select on public.room_players to authenticated;
+grant select, insert on public.chat_messages to authenticated;
+grant select on public.matches to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
 
 -- ------------------------------------------------------------
 -- Realtime

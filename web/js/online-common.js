@@ -93,6 +93,7 @@
 
   function showConfigNotice(host) {
     if (!host) return;
+    host.hidden = false;
     host.innerHTML = '<div class="empty-box">' +
       '<strong>还差一步：连接 Supabase</strong>' +
       '<p>打开 <code>web/js/supabase-config.js</code>，填入项目 URL 和 anon key；' +
