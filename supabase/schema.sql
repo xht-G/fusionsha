@@ -54,10 +54,16 @@ set search_path = public
 as $$
 declare
   v_account text := coalesce(new.raw_user_meta_data ->> 'account_id', '');
-  v_name text := coalesce(nullif(new.raw_user_meta_data ->> 'game_name', ''), v_account);
+  v_name text := coalesce(nullif(new.raw_user_meta_data ->> 'game_name', ''), '');
 begin
   if v_account !~ '^[A-Za-z0-9_]{3,20}$' then
+    v_account := split_part(coalesce(new.email, ''), '@', 1);
+  end if;
+  if v_account !~ '^[A-Za-z0-9_]{3,20}$' then
     raise exception 'INVALID_ACCOUNT_ID';
+  end if;
+  if v_name = '' then
+    v_name := v_account;
   end if;
   insert into public.profiles (id, account_id, game_name, status)
   values (new.id, v_account, left(v_name, 12), 'pending');
