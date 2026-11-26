@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2f8fd">
+  <meta name="description" content="融合杀管理员账号审核。">
+  <title>账号审核 · 融合杀</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/online.css">
+</head>
+<body class="online-page">
+  <div class="boot" id="bootLoader" aria-hidden="true">
+    <img class="boot__face" src="assets/loading.gif" alt="">
+    <span class="boot__text">融合杀 · 载入中</span>
+  </div>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="融合杀首页">
+        <span class="brand__mark" aria-hidden="true">融</span>
+        <span class="brand__text">
+          <span class="brand__name">融合杀</span>
+          <span class="brand__sub">管理员</span>
+        </span>
+      </a>
+      <nav class="nav__links" aria-label="主导航">
+        <a class="nav__link" href="index.html">大厅</a>
+        <a class="nav__link" href="online.html">联机大厅</a>
+        <a class="nav__link" href="profile.html">个人主页</a>
+      </nav>
+      <div class="nav__right account-strip">
+        <a class="account-mini" href="profile.html" data-profile-link>
+          <span data-account-avatar></span>
+          <span class="account-mini__text">
+            <b data-account-name>管理员</b>
+            <small>审核台</small>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap admin-wrap">
+    <header class="page-head online-head">
+      <span class="eyebrow">仅管理员可见</span>
+      <h1 class="page-head__title">账号审核</h1>
+      <p class="page-head__sub">通过后玩家就能进入联机大厅；拒绝后对方会看到未通过提示。不能审核自己的账号。</p>
+    </header>
+
+    <section class="panel" id="adminPanel">
+      <div class="panel__head panel__head--wrap">
+        <div>
+          <h2 class="panel__title">账号列表</h2>
+          <p class="panel__sub" id="adminSummary">读取中…</p>
+        </div>
+        <div class="room-tabs" id="adminTabs" role="tablist" aria-label="账号筛选">
+          <button class="room-tab is-active" type="button" data-admin-filter="pending">待审核</button>
+          <button class="room-tab" type="button" data-admin-filter="approved">已通过</button>
+          <button class="room-tab" type="button" data-admin-filter="rejected">已拒绝</button>
+          <button class="room-tab" type="button" data-admin-filter="all">全部</button>
+        </div>
+      </div>
+      <div class="panel__body">
+        <div class="admin-list" id="adminList">
+          <div class="empty-box">正在读取账号…</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <span>© <span data-year>2026</span> 融合杀 · 审核台</span>
+      <nav class="footer__links" aria-label="页脚导航">
+        <a href="online.html">联机大厅</a>
+        <a href="profile.html">个人主页</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/site.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/online-common.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

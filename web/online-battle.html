@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2f8fd">
+  <meta name="description" content="融合杀联机对局：2–8 人基础牌对战，服务端计时与拼点结算。">
+  <title>联机对局 · 融合杀</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/online.css">
+</head>
+<body class="online-page battle-page">
+  <div class="boot" id="bootLoader" aria-hidden="true">
+    <img class="boot__face" src="assets/loading.gif" alt="">
+    <span class="boot__text">融合杀 · 正在入席</span>
+  </div>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="online.html" aria-label="返回联机大厅">
+        <span class="brand__mark" aria-hidden="true">融</span>
+        <span class="brand__text">
+          <span class="brand__name">融合杀</span>
+          <span class="brand__sub">联机对局</span>
+        </span>
+      </a>
+      <nav class="nav__links" aria-label="主导航">
+        <a class="nav__link" href="index.html">大厅</a>
+        <a class="nav__link" href="online.html">联机大厅</a>
+        <a class="nav__link" href="profile.html">个人主页</a>
+      </nav>
+      <div class="nav__right account-strip">
+        <a class="account-mini" href="profile.html" data-profile-link>
+          <span data-account-avatar></span>
+          <span class="account-mini__text">
+            <b data-account-name>玩家</b>
+            <small><span data-account-elo>1000</span> ELO</small>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap ob-wrap">
+    <div class="ob-topbar">
+      <div class="ob-room">
+        <div class="ob-room__name" id="roomName">联机对局</div>
+        <div class="ob-room__code" id="roomCode">房间 #------</div>
+      </div>
+      <span class="ob-round" id="roundInfo">第 1 轮</span>
+      <div class="ob-timer">
+        <div class="ob-timer__track"><i class="ob-timer__fill" id="timerFill"></i></div>
+        <span class="ob-timer__text" id="timerText">--</span>
+      </div>
+      <a class="btn btn--ghost btn--sm" id="leaveBtn" href="online.html">离开</a>
+    </div>
+
+    <div class="ob-layout">
+      <section class="ob-stage">
+        <div class="ob-seats" id="seatGrid">
+          <div class="empty-box">正在入席…</div>
+        </div>
+
+        <div class="ob-board">
+          <div class="ob-board__duel" id="duelBoard">
+            <span class="ob-board__empty">当前没有进行中的拼点。</span>
+          </div>
+          <div class="ob-board__piles">
+            <div><b id="deckCount">--</b><span>牌堆</span></div>
+            <div><b id="discardCount">--</b><span>弃牌</span></div>
+          </div>
+        </div>
+
+        <div class="ob-prompt" id="prompt">正在读取对局状态…</div>
+
+        <div class="ob-log" id="gameLog"></div>
+
+        <div class="ob-handbar">
+          <div class="ob-handbar__head">
+            <span class="ob-handbar__title">我的手牌</span>
+            <span class="ob-handbar__hint" id="handHint">点选卡牌查看可用操作</span>
+          </div>
+          <div class="ob-hand" id="hand">
+            <div class="ob-hand__empty">正在摸牌…</div>
+          </div>
+          <div class="ob-actions" id="actions">
+            <button class="btn btn--ghost btn--sm" id="healBtn" type="button" hidden>回复 1 点血量</button>
+            <button class="btn btn--ghost btn--sm" id="drawBtn" type="button" hidden>摸 2 张牌</button>
+            <button class="btn btn--accent btn--sm" id="playBtn" type="button" hidden>打出</button>
+            <button class="btn btn--ink btn--sm" id="respondBtn" type="button" hidden>接牌</button>
+            <button class="btn btn--ghost btn--sm" id="declineBtn" type="button" hidden>放弃接牌</button>
+            <button class="btn btn--accent btn--sm" id="discardBtn" type="button" hidden>弃牌</button>
+            <span class="spacer"></span>
+            <button class="btn btn--ghost btn--sm" id="endBtn" type="button" hidden>结束行动</button>
+            <span class="ob-hint" id="actionHint"></span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="ob-side">
+        <section class="panel chat-panel">
+          <div class="panel__head">
+            <h2 class="panel__title">对局聊天</h2>
+            <span class="tag tag--soft">仅本房可见</span>
+          </div>
+          <div class="chat-list" id="battleChat" aria-live="polite"></div>
+          <form class="chat-form" id="battleChatForm">
+            <input class="input" id="battleChatInput" type="text" maxlength="300" placeholder="边打边聊呀…" autocomplete="off">
+            <button class="btn btn--accent btn--sm" type="submit">发送</button>
+          </form>
+        </section>
+
+        <div class="ob-side__card">
+          <b>联机基础版</b><br>
+          6 血量 / 6 饱食，回合开始回 2 饱食并摸 2 张牌。<br>
+          【杀】发起拼点，【闪】或【防】点数更大即可抵消。<br>
+          每回合最多摸牌 2 次、出杀 3 次，对同一目标出杀 1 次。<br>
+          15 秒倒计时结束会自动跳过当前操作。
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="ob-result" id="resultOverlay" hidden>
+    <div class="ob-result__card">
+      <img class="ob-result__face" src="assets/loading.gif" alt="">
+      <h2 class="ob-result__title" id="resultTitle">对局结束</h2>
+      <p class="ob-result__sub" id="resultSub">正在结算战绩…</p>
+      <div class="ob-result__stats">
+        <div><span>排名</span><b id="resultPlace">—</b></div>
+        <div><span>ELO 变化</span><b id="resultElo">—</b></div>
+        <div><span>人数</span><b id="resultPlayers">—</b></div>
+      </div>
+      <div class="ob-result__actions">
+        <a class="btn btn--accent" id="resultRoom" href="online.html">回到房间</a>
+        <a class="btn btn--ghost" href="online.html">返回大厅</a>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <span>© <span data-year>2026</span> 融合杀 · 联机对局</span>
+      <nav class="footer__links" aria-label="页脚导航">
+        <a href="online.html">联机大厅</a>
+        <a href="profile.html">个人主页</a>
+        <a href="rules.html">规则</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/site.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/online-common.js"></script>
+  <script src="js/online-battle.js"></script>
+</body>
+</html>

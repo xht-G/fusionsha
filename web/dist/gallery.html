@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2f8fd">
+  <meta name="description" content="融合杀卡牌图鉴：基本牌、三国杀、DeadCells、Minecraft、ProjectMoon、DeltaForce、Meme、Undertale、Vocaloid 与三体卡组，以及特殊事件牌，含 52 张扑克基本牌、扩展功能牌与装备牌的效果、SAYING 与牌背说明。">
+  <title>卡牌图鉴 · 融合杀</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <div class="boot" id="bootLoader" aria-hidden="true">
+    <img class="boot__face" src="assets/loading.gif" alt="">
+    <span class="boot__text">融合杀 · 载入中</span>
+  </div>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="融合杀首页">
+        <span class="brand__mark" aria-hidden="true">融</span>
+        <span class="brand__text">
+          <span class="brand__name">融合杀</span>
+          <span class="brand__sub">2–8 人卡牌乱斗</span>
+        </span>
+      </a>
+      <nav class="nav__links" aria-label="主导航">
+        <a class="nav__link" href="index.html">大厅</a>
+        <a class="nav__link" href="battle.html">单机演练</a>
+        <a class="nav__link" href="gallery.html" aria-current="page">卡牌图鉴</a>
+        <a class="nav__link" href="rules.html">规则</a>
+      </nav>
+      <div class="nav__right">
+        <span class="chip"><span class="chip__dot" aria-hidden="true"></span>单机演练开放</span>
+        <a class="btn btn--accent btn--sm" href="battle.html">立即开局</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <header class="page-head">
+      <span class="eyebrow">图鉴 · 牌堆</span>
+      <h1 class="page-head__title">卡牌图鉴</h1>
+      <p class="page-head__sub">
+        牌堆由三类独立卡牌组成：<strong>52</strong> 张无王扑克基本牌，以及按来源分为
+        <strong>三国杀</strong>、<strong>DeadCells</strong>、<strong>Minecraft</strong>、<strong>ProjectMoon</strong>、<strong>DeltaForce</strong>、<strong>Meme</strong>、<strong>Undertale</strong>、<strong>Vocaloid</strong> 与 <strong>三体</strong>
+        九个卡组的功能牌与装备牌。
+        三类牌背颜色与标记不同，查看他人手牌时只能分辨类别，看不到点数。
+        另有 <strong>特殊事件</strong> 牌不进入牌堆：出现后在场上一段轮次内持续生效，可同时存在多件。
+      </p>
+      <div class="filter-row" role="group" aria-label="按类型筛选卡牌">
+        <button class="filter is-active" type="button" data-filter="all" aria-pressed="true">
+          全部<span data-count="type-all"></span>
+        </button>
+        <button class="filter" type="button" data-filter="basic" aria-pressed="false">
+          基本牌<span data-count="type-basic"></span>
+        </button>
+        <button class="filter" type="button" data-filter="function" aria-pressed="false">
+          功能牌<span data-count="type-function"></span>
+        </button>
+        <button class="filter" type="button" data-filter="equipment" aria-pressed="false">
+          装备牌<span data-count="type-equipment"></span>
+        </button>
+        <button class="filter" type="button" data-filter="event" aria-pressed="false">
+          特殊事件<span data-count="type-event"></span>
+        </button>
+      </div>
+      <div class="filter-row filter-row--sets" role="group" aria-label="按卡组筛选卡牌">
+        <span class="filter-row__label">卡组</span>
+        <button class="filter is-active" type="button" data-set-filter="all" aria-pressed="true">
+          全部<span data-count="set-all"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="基础" aria-pressed="false">
+          基础<span data-count="set-基础"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="三国杀" aria-pressed="false">
+          三国杀<span data-count="set-三国杀"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="DeadCells" aria-pressed="false">
+          DeadCells<span data-count="set-DeadCells"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="Minecraft" aria-pressed="false">
+          Minecraft<span data-count="set-Minecraft"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="ProjectMoon" aria-pressed="false">
+          ProjectMoon<span data-count="set-ProjectMoon"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="DeltaForce" aria-pressed="false">
+          DeltaForce<span data-count="set-DeltaForce"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="Meme" aria-pressed="false">
+          Meme<span data-count="set-Meme"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="Undertale" aria-pressed="false">
+          Undertale<span data-count="set-Undertale"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="Vocaloid" aria-pressed="false">
+          Vocaloid<span data-count="set-Vocaloid"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="三体" aria-pressed="false">
+          三体<span data-count="set-三体"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="特殊事件" aria-pressed="false">
+          特殊事件<span data-count="set-特殊事件"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="deck-summary" id="deckSummary"></div>
+    <div class="catalog-grid" id="cardCatalog"></div>
+    <p class="hero__note catalog-note">
+      拼点伤害按【杀】的点数结算：1–5 点造成 1 点伤害，6–10 点造成 2 点，J/Q/K 造成 3 点，A 视作 1。
+      【闪】免伤但先手可继续出杀；【防】免伤并夺取先手，对方可出【闪】夺回。
+      功能牌可在行动阶段使用，【无懈可击】可连续反制；装备牌每人限一张，青钢剑与寒冰剑在拼点中生效。
+      特殊事件由【引力波天线】或开局开关产生，按轮次持续并可能多件共存。
+    </p>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <div>
+        <div class="footer__brand">
+          <span class="brand__mark brand__mark--sm" aria-hidden="true">融</span>
+          <span class="footer__name">融合杀</span>
+        </div>
+        <p class="footer__note">
+          本作是同人性质的玩法演示，与任何商业卡牌游戏无关。界面与卡牌均为原创设计，仅供演示。
+        </p>
+      </div>
+      <nav class="footer__links" aria-label="页脚导航">
+        <a href="index.html">大厅</a>
+        <a href="battle.html">单机演练</a>
+        <a href="gallery.html">卡牌图鉴</a>
+        <a href="rules.html">规则</a>
+        <span>© <span data-year>2026</span> 融合杀</span>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/gallery.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2f8fd">
+  <meta name="description" content="融合杀房间准备页：准备、开局与房间聊天。">
+  <title>准备房间 · 融合杀</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/online.css">
+</head>
+<body class="online-page">
+  <div class="boot" id="bootLoader" aria-hidden="true">
+    <img class="boot__face" src="assets/loading.gif" alt="">
+    <span class="boot__text">融合杀 · 载入中</span>
+  </div>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="融合杀首页">
+        <span class="brand__mark" aria-hidden="true">融</span>
+        <span class="brand__text">
+          <span class="brand__name">融合杀</span>
+          <span class="brand__sub">准备房间</span>
+        </span>
+      </a>
+      <nav class="nav__links" aria-label="主导航">
+        <a class="nav__link" href="index.html">大厅</a>
+        <a class="nav__link" href="online.html">联机大厅</a>
+        <a class="nav__link" href="profile.html">个人主页</a>
+      </nav>
+      <div class="nav__right account-strip">
+        <a class="account-mini" href="profile.html" data-profile-link>
+          <span data-account-avatar></span>
+          <span class="account-mini__text">
+            <b data-account-name>玩家</b>
+            <small><span data-account-elo>1000</span> ELO</small>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap room-wrap">
+    <div class="room-head-card">
+      <div>
+        <span class="eyebrow">房间准备页</span>
+        <h1 class="room-title" id="roomTitle">读取房间中…</h1>
+        <p class="room-sub" id="roomSub">把房间号发给朋友，等大家准备。</p>
+      </div>
+      <div class="room-code-card">
+        <span>房间号</span>
+        <button class="room-code" id="roomCode" type="button" title="点击复制">------</button>
+      </div>
+    </div>
+
+    <div class="room-layout">
+      <section class="panel room-main">
+        <div class="panel__head">
+          <h2 class="panel__title">入座玩家</h2>
+          <span class="tag" id="roomStatus">等候中</span>
+        </div>
+        <div class="panel__body">
+          <div class="player-grid" id="playerGrid">
+            <div class="empty-box">正在读取玩家…</div>
+          </div>
+
+          <div class="room-ready-note" id="roomNote">所有人准备后，房主就可以开始对局。</div>
+
+          <div class="room-actions">
+            <button class="btn btn--ghost" id="leaveBtn" type="button">离开房间</button>
+            <button class="btn btn--ink" id="joinBtn" type="button" hidden>加入这间房</button>
+            <button class="btn btn--accent" id="readyBtn" type="button" hidden>准备</button>
+            <button class="btn btn--accent" id="startBtn" type="button" hidden>开始对局 →</button>
+            <a class="btn btn--accent" id="enterGameBtn" href="#" hidden>进入对局 →</a>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel chat-panel room-chat">
+        <div class="panel__head">
+          <h2 class="panel__title">房间聊天</h2>
+          <span class="tag tag--soft">仅本房可见</span>
+        </div>
+        <div class="chat-list" id="roomChat" aria-live="polite"></div>
+        <form class="chat-form" id="roomChatForm">
+          <input class="input" id="roomChatInput" type="text" maxlength="300" placeholder="和同桌聊聊呀…" autocomplete="off">
+          <button class="btn btn--accent btn--sm" type="submit">发送</button>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <span>© <span data-year>2026</span> 融合杀 · 联机房间</span>
+      <nav class="footer__links" aria-label="页脚导航">
+        <a href="online.html">联机大厅</a>
+        <a href="profile.html">个人主页</a>
+        <a href="rules.html">规则</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/site.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/online-common.js"></script>
+  <script src="js/room.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2f8fd">
+  <meta name="description" content="融合杀账号登录与注册申请。">
+  <title>账号 · 融合杀</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/online.css">
+</head>
+<body class="online-page">
+  <div class="boot" id="bootLoader" aria-hidden="true">
+    <img class="boot__face" src="assets/loading.gif" alt="">
+    <span class="boot__text">融合杀 · 载入中</span>
+  </div>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="融合杀首页">
+        <span class="brand__mark" aria-hidden="true">融</span>
+        <span class="brand__text">
+          <span class="brand__name">融合杀</span>
+          <span class="brand__sub">账号与联机</span>
+        </span>
+      </a>
+      <nav class="nav__links" aria-label="主导航">
+        <a class="nav__link" href="index.html">大厅</a>
+        <a class="nav__link" href="battle.html">单机演练</a>
+        <a class="nav__link" href="online.html">联机大厅</a>
+        <a class="nav__link" href="gallery.html">卡牌图鉴</a>
+        <a class="nav__link" href="rules.html">规则</a>
+      </nav>
+      <div class="nav__right">
+        <a class="btn btn--ghost btn--sm" href="index.html">返回大厅</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap auth-wrap">
+    <section class="auth-intro">
+      <span class="eyebrow">账号系统 · 管理员审核</span>
+      <h1 class="auth-intro__title">入座之前，先报个名号呀</h1>
+      <p class="auth-intro__text">
+        账户 ID 只能使用英文大小写字母、数字和下划线。提交申请后由管理员审核，
+        通过后就能进入联机大厅、创建房间、记录战绩和 ELO 排名。
+      </p>
+      <div class="auth-facts">
+        <div><b>账户 ID</b><span>3–20 位，英文 / 数字 / 下划线</span></div>
+        <div><b>游戏名称</b><span>默认与账户 ID 相同，可随时修改</span></div>
+        <div><b>初始管理员</b><span>root · 首次部署后由你初始化</span></div>
+      </div>
+    </section>
+
+    <section class="panel auth-card" id="authCard">
+      <div class="panel__head">
+        <h2 class="panel__title" id="authTitle">登录</h2>
+        <span class="tag tag--soft">账号仅保存在 Supabase</span>
+      </div>
+      <div class="panel__body">
+        <div class="empty-box" id="setupNotice" hidden></div>
+        <div class="auth-status" id="statusNotice" hidden></div>
+
+        <div class="auth-tabs" role="tablist" aria-label="登录或申请">
+          <button class="auth-tab is-active" type="button" data-auth-tab="login" role="tab" aria-selected="true">登录</button>
+          <button class="auth-tab" type="button" data-auth-tab="apply" role="tab" aria-selected="false">申请账号</button>
+        </div>
+
+        <form class="auth-form" id="loginForm" autocomplete="on">
+          <label class="field" for="loginId">
+            <span class="field__label"><span>账户 ID</span><span>英文 / 数字 / 下划线</span></span>
+            <input class="input" id="loginId" type="text" maxlength="20" autocomplete="username" placeholder="例如 root" required>
+          </label>
+          <label class="field" for="loginPassword">
+            <span class="field__label"><span>密码</span><span>至少 6 位</span></span>
+            <input class="input" id="loginPassword" type="password" autocomplete="current-password" placeholder="输入密码" required>
+          </label>
+          <p class="form-error" id="loginError" hidden></p>
+          <button class="btn btn--accent btn--lg auth-submit" id="loginBtn" type="submit">进入联机大厅 →</button>
+        </form>
+
+        <form class="auth-form" id="applyForm" autocomplete="on" hidden>
+          <label class="field" for="applyId">
+            <span class="field__label"><span>想要的账户 ID</span><span>3–20 位</span></span>
+            <input class="input" id="applyId" type="text" maxlength="20" autocomplete="username" placeholder="例如 zhaoyun_01" required>
+          </label>
+          <label class="field" for="applyPassword">
+            <span class="field__label"><span>密码</span><span>至少 6 位</span></span>
+            <input class="input" id="applyPassword" type="password" autocomplete="new-password" placeholder="设置密码" required>
+          </label>
+          <label class="field" for="applyPassword2">
+            <span class="field__label"><span>确认密码</span><span>再输一次</span></span>
+            <input class="input" id="applyPassword2" type="password" autocomplete="new-password" placeholder="再次输入密码" required>
+          </label>
+          <p class="form-hint">游戏名称默认使用账户 ID，通过审核后可以在个人主页修改。</p>
+          <p class="form-error" id="applyError" hidden></p>
+          <button class="btn btn--ink btn--lg auth-submit" id="applyBtn" type="submit">提交审核申请</button>
+        </form>
+
+        <div class="auth-foot">
+          <a href="index.html">← 先回大厅逛逛</a>
+          <span>无需邮箱，账号由管理员人工审核</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <span>© <span data-year>2026</span> 融合杀 · 联机账号</span>
+      <nav class="footer__links" aria-label="页脚导航">
+        <a href="index.html">大厅</a>
+        <a href="online.html">联机大厅</a>
+        <a href="rules.html">规则</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/site.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/online-common.js"></script>
+  <script src="js/account.js"></script>
+</body>
+</html>

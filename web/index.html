@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2f8fd">
+  <meta name="description" content="融合杀：2–8 人无阵营卡牌乱斗，拼点定先手，最后存活者获胜。">
+  <title>融合杀 · 卡牌乱斗</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/online.css">
+</head>
+<body>
+  <div class="boot" id="bootLoader" aria-hidden="true">
+    <img class="boot__face" src="assets/loading.gif" alt="">
+    <span class="boot__text">融合杀 · 载入中</span>
+  </div>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="融合杀首页">
+        <span class="brand__mark" aria-hidden="true">融</span>
+        <span class="brand__text">
+          <span class="brand__name">融合杀</span>
+          <span class="brand__sub">2–8 人卡牌乱斗</span>
+        </span>
+      </a>
+      <nav class="nav__links" aria-label="主导航">
+        <a class="nav__link" href="index.html" aria-current="page">大厅</a>
+        <a class="nav__link" href="online.html">联机大厅</a>
+        <a class="nav__link" href="battle.html">单机演练</a>
+        <a class="nav__link" href="gallery.html">卡牌图鉴</a>
+        <a class="nav__link" href="rules.html">规则</a>
+      </nav>
+      <div class="nav__right">
+        <span class="chip"><span class="chip__dot" aria-hidden="true"></span>联机基础牌开放</span>
+        <a class="btn btn--ghost btn--sm" href="battle.html">单机演练</a>
+        <a class="btn btn--accent btn--sm" href="online.html">联机大厅</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <header class="page-head">
+      <span class="eyebrow">无阵营 · 2–8 人乱斗 · 联机与单机</span>
+      <h1 class="page-head__title">融合杀</h1>
+      <p class="page-head__sub">
+        联机开房和 1–7 名朋友同桌，或在本机与人机演练。没有队友，也没有身份，
+        轮流发起拼点，最后存活者获胜。
+      </p>
+    </header>
+
+    <section class="home-modes" aria-label="选择游戏模式">
+      <a class="mode-card mode-card--online" href="online.html">
+        <span class="mode-card__eyebrow">联机对战</span>
+        <h2 class="mode-card__title">开一间房，等朋友入座</h2>
+        <p class="mode-card__text">账号审核后即可创建或加入房间，2–8 人实时对局，战绩记入 ELO 排行榜。</p>
+        <ul class="mode-card__list">
+          <li>房间号加入，准备齐了由房主开局</li>
+          <li>服务端计时，有效操作后才重置 15 秒</li>
+          <li>大厅、房间与对局都有打字聊天</li>
+        </ul>
+        <span class="mode-card__cta">进入联机大厅 →</span>
+      </a>
+      <a class="mode-card" href="battle.html">
+        <span class="mode-card__eyebrow">单机演练</span>
+        <h2 class="mode-card__title">本机人机乱斗</h2>
+        <p class="mode-card__text">完整卡组与特殊事件都在这里，无需账号，随时开一局熟悉规则。</p>
+        <ul class="mode-card__list">
+          <li>基本牌、功能牌、装备牌三副牌堆</li>
+          <li>2–8 人本地对局，自动保存本机战绩</li>
+          <li>适合先练手，再去联机匹配</li>
+        </ul>
+        <span class="mode-card__cta">开始单机演练 →</span>
+      </a>
+    </section>
+
+    <div class="lobby">
+      <div class="panel">
+        <div class="panel__head">
+          <h2 class="panel__title">单机演练</h2>
+          <span class="tag tag--red">2–8 人 · 默认 3 人</span>
+        </div>
+        <div class="panel__body">
+          <label class="field" for="nickname">
+            <span class="field__label">
+              <span>你的昵称</span>
+              <span>可留空</span>
+            </span>
+            <input class="input" id="nickname" name="nickname" type="text" maxlength="12"
+                   placeholder="玩家" autocomplete="nickname">
+          </label>
+
+          <div class="start-row">
+            <a class="btn btn--accent btn--lg" id="startBtn" href="battle.html">开始对局 →</a>
+            <span class="hint">每人 6 点血量、6 点饱食度、4 张起始牌。<br>无需登录，战绩只保存在本机。</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="本地战绩">
+        <div class="panel__head">
+          <h2 class="panel__title">本地战绩</h2>
+          <span class="tag tag--soft">本机存档</span>
+        </div>
+        <div class="panel__body">
+          <div class="record__big">
+            <span class="record__value" data-stat="rate">—</span>
+            <span class="record__unit">胜率</span>
+          </div>
+          <div class="record__label">只统计这台设备上的演练对局</div>
+          <div class="record__rows">
+            <div class="record__row"><span>对局</span><strong data-stat="games">0</strong></div>
+            <div class="record__row"><span>胜场</span><strong data-stat="wins">0</strong></div>
+            <div class="record__row"><span>模式</span><strong>2–8 人乱斗</strong></div>
+          </div>
+          <div class="mini-list" aria-label="对局规则速览">
+            <div class="mini-list__item"><span class="mini-list__dot"></span><strong>四个阶段</strong>开始 · 行动 · 弃牌 · 结束</div>
+            <div class="mini-list__item"><span class="mini-list__dot"></span><strong>手牌上限</strong>恒为 6 张</div>
+            <div class="mini-list__item"><span class="mini-list__dot"></span><strong>15 秒计时</strong>仅有效操作后重置，超时自动跳过</div>
+          </div>
+          <div class="start-row">
+            <a class="btn btn--ghost btn--sm" href="rules.html">查看完整规则</a>
+            <a class="btn btn--ghost btn--sm" href="gallery.html">卡牌图鉴</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="panel home-board" id="leaderboard" aria-label="联机排行榜">
+      <div class="panel__head">
+        <h2 class="panel__title">联机排行榜</h2>
+        <span class="tag tag--soft">ELO · 前 10 名</span>
+      </div>
+      <div class="panel__body">
+        <div class="leaderboard-lg" id="homeLeaderboard">
+          <div class="empty-box">正在读取排行榜…</div>
+        </div>
+        <div class="home-board__foot">
+          <span>初始 ELO 1000，按每局名次与对手分差结算；排行榜只统计已审核账号。</span>
+          <a class="btn btn--ghost btn--sm" href="online.html">去联机大厅 →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <div>
+        <div class="footer__brand">
+          <span class="brand__mark brand__mark--sm" aria-hidden="true">融</span>
+          <span class="footer__name">融合杀</span>
+        </div>
+        <p class="footer__note">
+          本作是同人性质的玩法演示，与任何商业卡牌游戏无关。界面与卡牌均为原创设计，仅供演示。
+        </p>
+      </div>
+      <nav class="footer__links" aria-label="页脚导航">
+        <a href="index.html">大厅</a>
+        <a href="online.html">联机大厅</a>
+        <a href="battle.html">单机演练</a>
+        <a href="gallery.html">卡牌图鉴</a>
+        <a href="rules.html">规则</a>
+        <span>© <span data-year>2026</span> 融合杀</span>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/site.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/online-common.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>

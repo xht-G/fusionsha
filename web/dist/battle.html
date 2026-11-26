@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2f8fd">
+  <meta name="description" content="融合杀单机演练：2–8 人无阵营乱斗，默认 3 人，用扑克基本牌拼点、夺取先手，最后存活者获胜。">
+  <title>单机演练 · 融合杀</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/battle.css">
+</head>
+<body class="battle-page">
+  <div class="boot" id="bootLoader" aria-hidden="true">
+    <img class="boot__face" src="assets/loading.gif" alt="">
+    <span class="boot__text">融合杀 · 载入中</span>
+  </div>
+  <header class="battle-top">
+    <div class="battle-top__inner">
+      <a class="brand brand--slim" href="index.html" aria-label="返回大厅">
+        <span class="brand__mark" aria-hidden="true">融</span>
+        <span class="brand__text">
+          <span class="brand__name">融合杀</span>
+          <span class="brand__sub">单机演练</span>
+        </span>
+      </a>
+      <div class="battle-meta">
+        <span class="phase-pill" id="phasePill"><span class="phase-pill__dot"></span>准备中</span>
+        <span class="meta-chip" id="roundChip">第 1 轮</span>
+        <span class="meta-chip" id="aliveChip">存活 4</span>
+        <span class="meta-chip" id="deckChip">牌堆 147</span>
+      </div>
+      <div class="battle-top__actions">
+        <a class="btn btn--ghost btn--sm" href="rules.html" target="_blank" rel="noopener">规则</a>
+        <a class="btn btn--ghost btn--sm" href="index.html">退出</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="battle-layout">
+    <section class="table-shell" aria-label="对局桌面">
+      <div class="table" id="table">
+        <div class="seat seat--top" id="seat-2" data-seat="2"></div>
+        <div class="seat seat--left" id="seat-3" data-seat="3"></div>
+        <div class="seat-strip" id="seatStrip" hidden>
+          <div class="seat seat--mini" id="seat-4"></div>
+          <div class="seat seat--mini" id="seat-5"></div>
+          <div class="seat seat--mini" id="seat-6"></div>
+          <div class="seat seat--mini" id="seat-7"></div>
+          <div class="seat seat--mini" id="seat-8"></div>
+          <div class="seat seat--mini" id="seat-9"></div>
+          <div class="seat seat--mini" id="seat-10"></div>
+        </div>
+
+        <div class="board" id="board">
+          <div class="board__inner">
+            <span class="board__turn" id="boardTurn">等待开局</span>
+            <span class="board__phase" id="boardPhase">三人乱斗</span>
+            <span class="board__hint" id="boardHint">入座即开局：没有队友，最后存活者获胜</span>
+            <div class="ai-loader" id="aiLoader" hidden>
+              <img class="ai-loader__face" src="assets/loading.gif" alt="">
+              <span id="aiLoaderText">对手思考中…</span>
+            </div>
+            <div class="board__events" id="eventStrip" hidden></div>
+            <div class="board__duel" id="duelInfo" hidden>
+              <div class="duel-side">
+                <span class="duel-side__role">先手</span>
+                <strong id="duelLead">—</strong>
+              </div>
+              <div class="duel-mid">
+                <div class="duel-cards">
+                  <span class="duel-card" id="duelCard"></span>
+                  <span class="duel-arrow" id="duelArrow" hidden>›</span>
+                  <span class="duel-card duel-card--reply" id="duelReply" hidden></span>
+                </div>
+                <small id="duelDamage"></small>
+              </div>
+              <div class="duel-side">
+                <span class="duel-side__role">后手</span>
+                <strong id="duelFollow">—</strong>
+              </div>
+              <span class="duel-state" id="duelState"></span>
+            </div>
+            <div class="piles">
+              <div class="pile">
+                <div class="pile__stack pile__stack--basic"><span class="card-back card-back--basic"></span></div>
+                <span class="pile__label" id="basicLabel">基本 52</span>
+              </div>
+              <div class="pile">
+                <div class="pile__stack pile__stack--function"><span class="card-back card-back--function"></span></div>
+                <span class="pile__label" id="functionLabel">功能 68</span>
+              </div>
+              <div class="pile">
+                <div class="pile__stack pile__stack--equipment"><span class="card-back card-back--equipment"></span></div>
+                <span class="pile__label" id="equipmentLabel">装备 27</span>
+              </div>
+              <div class="pile">
+                <div class="pile__discard" id="discardTop">
+                  <span class="pile__empty">弃牌区</span>
+                </div>
+                <span class="pile__label">弃牌</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="seat seat--right" id="seat-1" data-seat="1"></div>
+        <div class="seat seat--self" id="seat-0" data-seat="0"></div>
+      </div>
+
+      <div class="hand-bar">
+        <div class="hand-bar__head">
+          <div class="hand-prompt" id="handPrompt">等待开局…</div>
+          <div class="hand-actions">
+            <button class="btn btn--ghost btn--sm" id="cancelBtn" type="button" hidden>取消选择</button>
+            <button class="btn btn--ink btn--sm" id="confirmBtn" type="button" hidden>接牌</button>
+            <button class="btn btn--accent btn--sm" id="endBtn" type="button" disabled>结束行动</button>
+          </div>
+        </div>
+        <div class="inline-actions" id="inlineActions" hidden></div>
+        <div class="turn-timer" id="turnTimer" hidden>
+          <div class="turn-timer__track"><i id="turnTimerFill"></i></div>
+          <span class="turn-timer__text" id="turnTimerText">15s</span>
+        </div>
+        <div class="sat-bar" aria-label="饱食度行动">
+          <span class="sat-label" id="satLabel">饱食 —</span>
+          <button class="sat-btn sat-btn--heal" id="healBtn" type="button" disabled title="消耗 1 点饱食度，回复 1 点血量">回血<span class="sat-btn__cost">1 饱食</span></button>
+          <button class="sat-btn" id="drawBasicBtn" type="button" disabled>摸 2 张基本 · 0/2</button>
+          <span class="sat-tip">选中两张同类手牌可整备</span>
+        </div>
+        <div class="pick-inline" id="pickPanel" hidden>
+          <div class="pick-inline__head">
+            <span class="pick-inline__eyebrow" id="pickEyebrow">选择</span>
+            <b class="pick-inline__title" id="pickTitle">选择一张牌</b>
+            <span class="pick-inline__sub" id="pickSub"></span>
+            <span class="pick-inline__count" id="pickCount">已选 0/1</span>
+          </div>
+          <div class="pick-inline__cards" id="pickCards"></div>
+          <div class="pick-inline__foot">
+            <button class="btn btn--ghost btn--sm" id="pickCancel" type="button">取消</button>
+            <button class="btn btn--ink btn--sm" id="pickConfirm" type="button" disabled>确认</button>
+          </div>
+        </div>
+        <div class="hand" id="hand" aria-label="你的手牌"></div>
+        <div class="hand-bar__foot">
+          <span id="handInfo">手牌 0</span>
+          <span class="hand-bar__keys">点牌选中，【杀】再点对手拼点 · 选两张同类牌可整备 · 手牌上限 6 张</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="log-panel" aria-label="战报">
+      <div class="log-panel__head">
+        <h2 class="log-panel__title">战报</h2>
+        <span class="tag tag--soft" id="logState">未开局</span>
+      </div>
+      <ol class="log-list" id="logList"></ol>
+      <div class="log-panel__foot">拼点乱斗 · 战绩只保存在本机</div>
+    </aside>
+  </main>
+
+  <div class="overlay" id="setupOverlay" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="setup">
+      <div class="setup__head">
+        <span class="eyebrow" id="setupEyebrow">单机演练 · 3 人乱斗</span>
+        <h1 class="setup__title" id="setupTitle">三人对局</h1>
+        <p class="setup__sub">
+          没有队友，也没有身份。轮流对每名对手发起拼点，用更大的点数接牌、夺取先手，
+          把伤害推回给对方。选中两张同类手牌即可消耗饱食度整备，回血也只需一键。
+        </p>
+      </div>
+      <div class="setup__preview" id="setupPreview" aria-hidden="true"></div>
+      <div class="setup__count" role="group" aria-label="对局人数">
+        <span class="setup__count-label">人数</span>
+        <button class="count-opt" type="button" data-count="2" aria-pressed="false">2 人</button>
+        <button class="count-opt is-active" type="button" data-count="3" aria-pressed="true">3 人</button>
+        <button class="count-opt" type="button" data-count="4" aria-pressed="false">4 人</button>
+        <button class="count-opt" type="button" data-count="5" aria-pressed="false">5 人</button>
+        <button class="count-opt" type="button" data-count="6" aria-pressed="false">6 人</button>
+        <button class="count-opt" type="button" data-count="7" aria-pressed="false">7 人</button>
+        <button class="count-opt" type="button" data-count="8" aria-pressed="false">8 人</button>
+        <span class="setup__count-tip">你 + 电脑，2–8 人</span>
+      </div>
+      <ul class="setup__facts">
+        <li><b>6 血量 · 6 饱食</b><span>每回合开始回复 2 点饱食度</span></li>
+        <li><b>四个阶段</b><span>开始 · 行动 · 弃牌 · 结束</span></li>
+        <li><b>15 秒计时</b><span>仅有效操作后重置，烧完自动跳过</span></li>
+      </ul>
+      <div class="setup__options" aria-label="对局设置">
+        <div class="setup-opt">
+          <label class="setup-opt__switch">
+            <input type="checkbox" id="optEvents">
+            <span class="setup-opt__label"><b>自然特殊事件</b><small>默认关闭，开启后第 3 轮起每回合有概率出现一件</small></span>
+          </label>
+          <label class="setup-opt__param">概率
+            <input class="input input--mini" id="optEventChance" type="number" min="1" max="100" step="1" value="3" inputmode="numeric">%
+          </label>
+        </div>
+        <div class="setup-opt">
+          <label class="setup-opt__switch">
+            <input type="checkbox" id="optTruce">
+            <span class="setup-opt__label"><b>开局休战</b><small>默认关闭，开启后前 X 轮无法进行需要选定目标的行动</small></span>
+          </label>
+          <label class="setup-opt__param">回合
+            <input class="input input--mini" id="optTruceRounds" type="number" min="1" max="9" step="1" value="1" inputmode="numeric">
+          </label>
+        </div>
+      </div>
+      <div class="setup__foot">
+        <label class="setup__name" for="battleName">
+          <span>你的昵称</span>
+          <input class="input" id="battleName" type="text" maxlength="12" placeholder="玩家" autocomplete="nickname">
+        </label>
+        <div class="setup__actions">
+          <span class="setup__hint" id="setupHint">3 人同场 · 最后存活者获胜</span>
+          <button class="btn btn--accent btn--lg" id="startBattleBtn" type="button">开始对局 →</button>
+        </div>
+      </div>
+      <a class="setup__back" href="index.html">← 返回大厅</a>
+    </div>
+  </div>
+
+  <div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
+    <div class="result" id="resultCard">
+      <div class="result__seal" id="resultSeal">胜</div>
+      <span class="eyebrow" id="resultEyebrow">对局结束</span>
+      <h1 class="result__title" id="resultTitle">最后存活</h1>
+      <p class="result__sub" id="resultSub"></p>
+      <div class="result__stats" id="resultStats"></div>
+      <div class="result__actions">
+        <button class="btn btn--accent" id="againBtn" type="button">再来一局</button>
+        <a class="btn btn--ghost" href="index.html">返回大厅</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/battle.js"></script>
+</body>
+</html>

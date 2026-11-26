@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2f8fd">
+  <meta name="description" content="融合杀联机大厅：创建房间、加入房间、查看排行榜与大厅聊天。">
+  <title>联机大厅 · 融合杀</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/online.css">
+</head>
+<body class="online-page">
+  <div class="boot" id="bootLoader" aria-hidden="true">
+    <img class="boot__face" src="assets/loading.gif" alt="">
+    <span class="boot__text">融合杀 · 载入中</span>
+  </div>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="融合杀首页">
+        <span class="brand__mark" aria-hidden="true">融</span>
+        <span class="brand__text">
+          <span class="brand__name">融合杀</span>
+          <span class="brand__sub">联机大厅</span>
+        </span>
+      </a>
+      <nav class="nav__links" aria-label="主导航">
+        <a class="nav__link" href="index.html">大厅</a>
+        <a class="nav__link" href="battle.html">单机演练</a>
+        <a class="nav__link is-current" href="online.html">联机大厅</a>
+        <a class="nav__link" href="profile.html">个人主页</a>
+      </nav>
+      <div class="nav__right account-strip">
+        <a class="account-mini" href="profile.html" data-profile-link>
+          <span data-account-avatar></span>
+          <span class="account-mini__text">
+            <b data-account-name>玩家</b>
+            <small><span data-account-elo>1000</span> ELO</small>
+          </span>
+        </a>
+        <a class="btn btn--ghost btn--sm" href="admin.html" data-admin-link hidden>审核</a>
+        <button class="btn btn--ghost btn--sm" id="logoutBtn" type="button">退出</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap online-wrap">
+    <header class="page-head online-head">
+      <span class="eyebrow">2–8 人 · 基础牌联机</span>
+      <h1 class="page-head__title">联机大厅</h1>
+      <p class="page-head__sub">开一间房，等朋友准备，房主开局。房间状态每几秒刷新，也可以直接输入房间号加入。</p>
+    </header>
+
+    <div class="lobby-grid">
+      <section class="lobby-main">
+        <div class="panel">
+          <div class="panel__head">
+            <h2 class="panel__title">开一间房</h2>
+            <span class="tag tag--soft">房主自动入座</span>
+          </div>
+          <div class="panel__body">
+            <form class="create-room" id="createRoomForm">
+              <label class="field field--grow" for="roomName">
+                <span class="field__label"><span>房间名</span><span>可留空</span></span>
+                <input class="input" id="roomName" type="text" maxlength="24" placeholder="例如：晚饭前一把">
+              </label>
+              <label class="field field--mini" for="roomMax">
+                <span class="field__label"><span>人数</span><span>2–8</span></span>
+                <select class="input" id="roomMax">
+                  <option value="2">2 人</option>
+                  <option value="3">3 人</option>
+                  <option value="4" selected>4 人</option>
+                  <option value="5">5 人</option>
+                  <option value="6">6 人</option>
+                  <option value="7">7 人</option>
+                  <option value="8">8 人</option>
+                </select>
+              </label>
+              <button class="btn btn--accent" id="createRoomBtn" type="submit">创建房间</button>
+            </form>
+            <form class="join-code" id="joinCodeForm">
+              <span class="join-code__label">有房间号？</span>
+              <input class="input input--code" id="joinCode" type="text" maxlength="6" placeholder="6 位房间号" autocomplete="off">
+              <button class="btn btn--ink btn--sm" id="joinCodeBtn" type="submit">加入</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel room-panel">
+          <div class="panel__head panel__head--wrap">
+            <div>
+              <h2 class="panel__title">房间列表</h2>
+              <p class="panel__sub">已结束的房间会留在这里，方便找回战绩。</p>
+            </div>
+            <div class="room-tabs" id="roomTabs" role="tablist" aria-label="房间筛选">
+              <button class="room-tab is-active" type="button" data-room-filter="all">全部</button>
+              <button class="room-tab" type="button" data-room-filter="waiting">等候中</button>
+              <button class="room-tab" type="button" data-room-filter="playing">进行中</button>
+              <button class="room-tab" type="button" data-room-filter="finished">已结束</button>
+            </div>
+          </div>
+          <div class="panel__body room-list-wrap">
+            <div class="room-list" id="roomList">
+              <div class="empty-box">正在读取房间…</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="lobby-side">
+        <div class="panel chat-panel">
+          <div class="panel__head">
+            <h2 class="panel__title">大厅聊天</h2>
+            <span class="tag tag--soft">所有玩家可见</span>
+          </div>
+          <div class="chat-list" id="lobbyChat" aria-live="polite"></div>
+          <form class="chat-form" id="lobbyChatForm">
+            <input class="input" id="lobbyChatInput" type="text" maxlength="300" placeholder="说点什么呀…" autocomplete="off">
+            <button class="btn btn--accent btn--sm" type="submit">发送</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel__head">
+            <h2 class="panel__title">排行榜</h2>
+            <a class="panel__link" href="index.html#leaderboard">查看主页</a>
+          </div>
+          <div class="panel__body leaderboard-mini" id="lobbyLeaderboard">
+            <div class="empty-box">读取中…</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__head">
+            <h2 class="panel__title">规则速览</h2>
+            <span class="tag tag--soft">联机基础版</span>
+          </div>
+          <div class="panel__body">
+            <ul class="rule-list">
+              <li><b>6 血量 · 6 饱食</b><span>回合开始回复 2 点饱食，摸 2 张基本牌</span></li>
+              <li><b>15 秒计时</b><span>只有有效操作后才会重置，超时自动跳过</span></li>
+              <li><b>拼点</b><span>【杀】发起；【闪】或【防】点数更大即可接下</span></li>
+              <li><b>手牌上限</b><span>结束行动时超过 6 张需要先弃牌</span></li>
+            </ul>
+            <p class="panel-note">联机版先开放基本牌轮转；功能牌、装备牌与特殊事件会继续接入。</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <span>© <span data-year>2026</span> 融合杀 · 联机大厅</span>
+      <nav class="footer__links" aria-label="页脚导航">
+        <a href="index.html">大厅</a>
+        <a href="battle.html">单机演练</a>
+        <a href="profile.html">个人主页</a>
+        <a href="rules.html">规则</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/site.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/online-common.js"></script>
+  <script src="js/online.js"></script>
+</body>
+</html>

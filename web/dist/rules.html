@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2f8fd">
+  <meta name="description" content="融合杀规则说明：2–8 人无阵营乱斗的目标、四个阶段、拼点响应、伤害档位、饱食度、扩展卡组与淘汰规则。">
+  <title>规则 · 融合杀</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <div class="boot" id="bootLoader" aria-hidden="true">
+    <img class="boot__face" src="assets/loading.gif" alt="">
+    <span class="boot__text">融合杀 · 载入中</span>
+  </div>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="融合杀首页">
+        <span class="brand__mark" aria-hidden="true">融</span>
+        <span class="brand__text">
+          <span class="brand__name">融合杀</span>
+          <span class="brand__sub">2–8 人卡牌乱斗</span>
+        </span>
+      </a>
+      <nav class="nav__links" aria-label="主导航">
+        <a class="nav__link" href="index.html">大厅</a>
+        <a class="nav__link" href="battle.html">单机演练</a>
+        <a class="nav__link" href="gallery.html">卡牌图鉴</a>
+        <a class="nav__link" href="rules.html" aria-current="page">规则</a>
+      </nav>
+      <div class="nav__right">
+        <span class="chip"><span class="chip__dot" aria-hidden="true"></span>单机演练开放</span>
+        <a class="btn btn--accent btn--sm" href="battle.html">立即开局</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <header class="page-head">
+      <span class="eyebrow">规则 · 2–8 人乱斗</span>
+      <h1 class="page-head__title">规则</h1>
+      <p class="page-head__sub">
+        2–8 人同场，没有队友也没有身份。轮流发起拼点，用更大的点数接牌、夺取先手，最后存活者获胜。
+      </p>
+    </header>
+
+    <div class="rules">
+      <aside class="toc" aria-label="本页目录">
+        <div class="toc__title">本页目录</div>
+        <ul class="toc__list">
+          <li><a class="toc__link" href="#goal">对局目标</a></li>
+          <li><a class="toc__link" href="#turns">四个阶段</a></li>
+          <li><a class="toc__link" href="#timer">计数与超时</a></li>
+          <li><a class="toc__link" href="#duel">拼点规则</a></li>
+          <li><a class="toc__link" href="#cards">花色与牌堆</a></li>
+          <li><a class="toc__link" href="#satiety">饱食度</a></li>
+          <li><a class="toc__link" href="#special">功能与装备</a></li>
+          <li><a class="toc__link" href="#expansions">扩展卡组</a></li>
+          <li><a class="toc__link" href="#events">特殊事件与设置</a></li>
+          <li><a class="toc__link" href="#resolve">淘汰与演练</a></li>
+        </ul>
+        <div class="toc__foot">三类独立牌堆共 147 张 · 6 点血量 · 6 点饱食度 · 手牌上限 6 张</div>
+      </aside>
+
+      <div class="rules__main">
+        <section class="rule-card" id="goal">
+          <div class="rule-card__head">
+            <span class="rule-card__num">01</span>
+            <h2 class="rule-card__title">对局目标</h2>
+          </div>
+          <div class="rule-card__body">
+            <p>
+              一局由 <strong>2–8 名玩家</strong>组成：你与 1–7 名人机，默认 3 人局。没有主公、忠臣或反贼，
+              也没有任何阵营关系，除你以外的所有人都是对手。
+            </p>
+            <div class="goal-grid">
+              <div class="goal-item">
+                <span class="goal-item__value">2–8</span>
+                <strong>同场玩家</strong>
+                <p>每人 6 点血量、6 点饱食度、4 张起始基本牌。</p>
+              </div>
+              <div class="goal-item">
+                <span class="goal-item__value">0</span>
+                <strong>队友</strong>
+                <p>没有身份与阵营，各自计算胜负。</p>
+              </div>
+              <div class="goal-item">
+                <span class="goal-item__value">1</span>
+                <strong>最终胜者</strong>
+                <p>淘汰其他所有人，成为最后存活者。</p>
+              </div>
+            </div>
+            <p class="rule-callout">
+              <strong>胜负判定：</strong>血量降到 0 或以下进入濒死；无人救回即被淘汰。
+              场上只剩一人时对局结束，该玩家获胜。
+            </p>
+          </div>
+        </section>
+
+        <section class="rule-card" id="turns">
+          <div class="rule-card__head">
+            <span class="rule-card__num">02</span>
+            <h2 class="rule-card__title">四个阶段</h2>
+          </div>
+          <div class="rule-card__body">
+            <div class="flow">
+              <div class="flow__step">
+                <div class="flow__name">开始</div>
+                <p class="flow__desc">回复 2 点饱食度（上限 6），摸两张基本牌。</p>
+              </div>
+              <div class="flow__step">
+                <div class="flow__name">行动</div>
+                <p class="flow__desc">发起拼点，使用功能牌、装备牌，或进行饱食度行动。</p>
+              </div>
+              <div class="flow__step">
+                <div class="flow__name">弃牌</div>
+                <p class="flow__desc">手牌上限固定为 6 张，超出部分需要弃置。</p>
+              </div>
+              <div class="flow__step">
+                <div class="flow__name">结束</div>
+                <p class="flow__desc">回合交给下一名存活玩家。</p>
+              </div>
+            </div>
+            <ul>
+              <li>你固定先手，之后按座次轮流行动，被淘汰的玩家跳过。</li>
+              <li>行动阶段只能主动打出【杀】发起拼点，每名对手每回合限一次。</li>
+              <li>功能牌与装备牌在行动阶段使用；标有「拼点前」的功能牌只能在某次拼点开始前打出，只对那一次拼点生效；标明「回合开始前」的功能牌只能在某名玩家回合开始前打出；【无懈可击】只能响应功能牌结算。</li>
+              <li>手牌上限恒为 6 张，与血量无关；进入弃牌阶段时统一结算。</li>
+              <li>三类牌堆相互独立，某类耗尽时只把该类弃牌洗回对应牌堆。</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="rule-card" id="timer">
+          <div class="rule-card__head">
+            <span class="rule-card__num">03</span>
+            <h2 class="rule-card__title">计数与超时</h2>
+          </div>
+          <div class="rule-card__body">
+            <p>
+              每个需要你操作的状态都会出现 <strong>15 秒</strong>计时条。只有完成一次有效操作（出牌、接牌、确认选择、结束或放弃等）后，计时条才会重置回满；单纯点击查看、切换选中不会延长时间。
+              计时条烧完后，按当前状态自动处理：
+            </p>
+            <ul>
+              <li><strong>行动阶段：</strong>自动结束行动，进入弃牌阶段。</li>
+              <li><strong>选牌 / 选目标：</strong>取消当前选择，回到行动阶段；需要选牌的结算在主页面下方显示选牌区，计时条照常燃烧。</li>
+              <li><strong>接牌 / 夺回先手 / 继续出杀：</strong>视为不接或放弃，按当前牌结算。</li>
+              <li><strong>功能牌响应：</strong>不打出【无懈可击】，直接结算。</li>
+              <li><strong>弃牌：</strong>自动弃置点数最小的若干张手牌。</li>
+              <li><strong>拼点前 / 选牌与濒死：</strong>视为不出牌、自动取牌或自动回血，无法回血则放弃自救。</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="rule-card" id="duel">
+          <div class="rule-card__head">
+            <span class="rule-card__num">04</span>
+            <h2 class="rule-card__title">拼点规则</h2>
+          </div>
+          <div class="rule-card__body">
+            <p>
+              拼点由当前回合玩家发起：选择一张【杀】和一名尚未拼点过的对手，先手打出【杀】。
+              之后<strong>每一次接牌，点数都必须严格大于桌面上最后一张牌</strong>，
+              相等或更小都不能打出。两张牌会并排显示在桌面。
+            </p>
+            <div class="resolve-grid">
+              <div class="resolve-item">
+                <span class="tag tag--red">接杀</span>
+                <p>打出更大的【杀】：自己受到 1 点伤害并获得先手，这张【杀】成为新的桌面牌。</p>
+              </div>
+              <div class="resolve-item">
+                <span class="tag tag--soft">接闪</span>
+                <p>打出更大的【闪】：免除伤害，先手不变；先手继续出【杀】时，仍需大于这张【闪】。</p>
+              </div>
+              <div class="resolve-item">
+                <span class="tag tag--soft">接防</span>
+                <p>打出更大的【防】：免除伤害并获得先手；原先进手可出更大的【闪】夺回。</p>
+              </div>
+              <div class="resolve-item">
+                <span class="tag tag--red">不接</span>
+                <p>不打出任何牌：按当前桌面【杀】的点数结算伤害，本次拼点结束。</p>
+              </div>
+            </div>
+            <div class="rule-table-wrap">
+              <table class="rule-table">
+                <thead>
+                  <tr><th>当前【杀】点数</th><th>不接伤害</th><th>备注</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>A–5</td><td>1 点</td><td>A 视作 1 点。</td></tr>
+                  <tr><td>6–10</td><td>2 点</td><td>中段点数开始具备压制力。</td></tr>
+                  <tr><td>J / Q / K</td><td>3 点</td><td>最大伤害档，但需要更高的点数接牌。</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="rule-callout">
+              <strong>先手转移：</strong>接杀者受伤但获得先手，接防者免伤并获得先手；
+              接闪不转移先手。先手的下一次出牌同样必须严格大于桌面上的最后一张牌。
+              先手可以继续出【杀】，也可以结束本次拼点。
+            </p>
+            <p>
+              <strong>装备介入：</strong>拼点双方装备的【青钢剑】和【寒冰剑】会参与结算。
+              青钢剑令对方装备失效；寒冰剑可在你以【杀】造成伤害时防止伤害，改为弃置目标两张牌。
+            </p>
+          </div>
+        </section>
+
+        <section class="rule-card" id="cards">
+          <div class="rule-card__head">
+            <span class="rule-card__num">05</span>
+            <h2 class="rule-card__title">花色与牌堆</h2>
+          </div>
+          <div class="rule-card__body">
+            <p>
+              对局使用三类相互独立的牌堆：<strong>52 张</strong>基本牌（去大小王扑克）、
+              <strong>68 张</strong>功能牌、<strong>27 张</strong>装备牌。花色决定基本牌效果，
+              点数决定拼点大小与伤害档位；功能牌与装备牌按牌名结算。卡牌按来源分为
+              <strong>基础</strong>、<strong>三国杀</strong>、<strong>DeadCells</strong>、
+              <strong>Minecraft</strong>、<strong>ProjectMoon</strong>、<strong>DeltaForce</strong>、
+              <strong>Meme</strong>、<strong>Undertale</strong>、<strong>Vocaloid</strong> 与 <strong>三体</strong> 十个卡组，
+              图鉴可按卡组筛选；特殊事件牌不进入牌堆，单独在图鉴中列出。
+            </p>
+            <div class="rule-table-wrap">
+              <table class="rule-table">
+                <thead>
+                  <tr><th>花色</th><th>牌名</th><th>数量</th><th>拼点作用</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>♠ 黑桃 / ♣ 梅花</td><td>杀</td><td>26</td><td>先手发起拼点；不接时按点数造成伤害。</td></tr>
+                  <tr><td>♥ 红桃</td><td>闪</td><td>13</td><td>接牌免伤，先手可继续出【杀】。</td></tr>
+                  <tr><td>♦ 方片</td><td>防</td><td>13</td><td>接牌免伤并获得先手，可被更大的【闪】夺回。</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="rule-table-wrap">
+              <table class="rule-table">
+                <thead>
+                  <tr><th>牌型</th><th>卡组</th><th>类型</th><th>牌堆</th><th>当前状态</th></tr>
+                </thead>
+                <tbody id="ruleCards"></tbody>
+              </table>
+            </div>
+            <ul>
+              <li>开始阶段固定摸两张基本牌；起手四张也都是基本牌。</li>
+              <li>三类牌背用颜色与字样区分：基本牌为红「基本」，功能牌为蓝「功能」，装备牌为金「装备」。</li>
+              <li>查看或拿取他人手牌时只显示牌背，只能分辨类别，看不到点数；装备牌明示在座位上。</li>
+              <li>每人只能装备一张装备牌，装备新牌时旧装备进入弃牌堆；仅左右镰刀爪可以双持，占用主手与副手各一栏。</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="rule-card" id="satiety">
+          <div class="rule-card__head">
+            <span class="rule-card__num">06</span>
+            <h2 class="rule-card__title">饱食度</h2>
+          </div>
+          <div class="rule-card__body">
+            <p>
+              饱食度是血量之外的资源，初始与上限均为 <strong>6 点</strong>。每名玩家回合开始时回复
+              <strong>2 点</strong>。行动阶段可以消耗饱食度执行以下行动：
+            </p>
+            <div class="rule-table-wrap">
+              <table class="rule-table">
+                <thead>
+                  <tr><th>行动</th><th>消耗</th><th>效果</th><th>次数</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>进食回血</td><td>1 饱食</td><td>回复 1 点血量，不超过血量上限。</td><td>无限制</td></tr>
+                  <tr><td>补充手牌</td><td>1 饱食</td><td>从基本牌堆摸两张基本牌。</td><td>每回合 2 次</td></tr>
+                  <tr><td>整备 · 功能</td><td>2 基本牌 + 1 饱食</td><td>弃置两张基本牌，摸一张功能牌。</td><td>无限制</td></tr>
+                  <tr><td>整备 · 装备</td><td>2 功能牌 + 1 饱食</td><td>弃置两张功能牌，摸一张装备牌。</td><td>无限制</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <ul>
+              <li>所有饱食度行动只能在你的行动阶段进行，拼点进行中不能使用。</li>
+              <li>整备会从功能牌堆或装备牌堆摸牌；对应牌堆耗尽时，先把该类弃牌洗回再摸。</li>
+              <li>【狗剩】不能作为整备材料。</li>
+              <li>饱食度不能主动超过上限；回合开始回复到上限即停止。</li>
+            </ul>
+            <p class="rule-callout">
+              <strong>濒死自救：</strong>血量降到 0 或以下时，可以继续使用饱食度回血，
+              每 1 点饱食回复 1 点血量，直到血量回到正数；也可打出【治疗药水】回复 2 点血量。
+              装备【不死图腾】时会先自动触发图腾，弃置之并将血量回复至 4 点。所有手段用尽仍不为正则被淘汰。
+            </p>
+          </div>
+        </section>
+
+        <section class="rule-card" id="special">
+          <div class="rule-card__head">
+            <span class="rule-card__num">07</span>
+            <h2 class="rule-card__title">功能牌与装备牌</h2>
+          </div>
+          <div class="rule-card__body">
+            <p>
+              功能牌通常在行动阶段使用，结算前任何存活玩家都可以打出【无懈可击】反制；
+              连续打出【无懈可击】时，抵消效果逐张翻转。标有「拼点前」的功能牌不占用行动阶段，
+              只能在某次拼点的首张【杀】结算前打出，效果只对那一次拼点生效，过期作废；
+              Vocaloid 的【惊堂木】【脑蚀】【视奸】则要在某名玩家的回合开始前打出。
+              装备牌占用一个装备栏，替换时旧装备弃置；
+              唯一的例外是左右镰刀爪，可以同时占用主手与副手。
+            </p>
+            <div class="rule-table-wrap">
+              <table class="rule-table">
+                <thead>
+                  <tr><th>卡牌</th><th>类型</th><th>效果</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>无懈可击 ×6</td><td>功能</td><td>抵消一张即将结算的功能牌，或抵消另一张【无懈可击】。可连续响应。</td></tr>
+                  <tr><td>过河拆桥 ×4</td><td>功能</td><td>选择一名有牌的其他玩家，弃置其一张手牌或装备。手牌只按牌背显示类别。</td></tr>
+                  <tr><td>顺手牵羊 ×4</td><td>功能</td><td>获得距离 1（相邻存活座次）一名有牌玩家的一张手牌或装备。</td></tr>
+                  <tr><td>无中生有 ×4</td><td>功能</td><td>摸一张功能牌和一张基本牌。</td></tr>
+                  <tr><td>青钢剑 ×3</td><td>装备</td><td>拼点时，对方的装备效果失效。</td></tr>
+                  <tr><td>寒冰剑 ×3</td><td>装备</td><td>若你赢得拼点，可选择防止最终伤害生效，改为弃置目标两张牌；目标牌数不足则少弃，没有牌时无法发动。</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <ul>
+              <li>选择他人手牌时，界面显示带类别标记的牌背：红「基本」为基本牌、蓝「功能」为功能牌、金「装备」为装备牌；看不到点数与具体牌名。</li>
+              <li>【顺手牵羊】的距离按存活玩家的座次计算：左右相邻的两名玩家距离为 1。</li>
+              <li>【寒冰剑】只在你的【杀】实际造成伤害时可选发动，接杀反伤不会触发；电脑不会用寒冰剑放弃致命伤害。</li>
+              <li>若目标装备【青钢剑】，你的【寒冰剑】在本次拼点中失效；双方装备青钢剑时彼此装备均失效。</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="rule-card" id="expansions">
+          <div class="rule-card__head">
+            <span class="rule-card__num">08</span>
+            <h2 class="rule-card__title">扩展卡组</h2>
+          </div>
+          <div class="rule-card__body">
+            <p>
+              新卡按来源子文件夹归入 <strong>DeadCells</strong>、<strong>Minecraft</strong>、
+              <strong>ProjectMoon</strong>、<strong>DeltaForce</strong>、<strong>Meme</strong>、
+              <strong>Undertale</strong>、<strong>Vocaloid</strong> 与 <strong>三体</strong> 卡组，
+              原有的功能牌与装备牌归入 <strong>三国杀</strong> 卡组。
+              扩展牌混入原有的功能牌堆与装备牌堆，不新增牌堆。每张牌的复制数量按实际效果强度分配：
+              强力或改变规则的牌只放 1 张，泛用牌 2 张，低门槛的回血牌 3 张。
+              当前功能牌堆 68 张、装备牌堆 27 张，合计 147 张；其中【狗剩】不进入牌堆，只能由【神器】等效果置入。
+            </p>
+            <div class="rule-table-wrap">
+              <table class="rule-table">
+                <thead>
+                  <tr><th>卡牌</th><th>类型</th><th>数量</th><th>效果</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>冰铠甲</td><td>功能 · DeadCells</td><td>×2</td><td>拼点前打出：本次拼点中你首次将受到伤害时，防止此伤害并获得先手；对方无法响应你随后打出的下一张牌。</td></tr>
+                  <tr><td>左镰刀爪</td><td>装备 · DeadCells</td><td>×1</td><td>可与右镰刀爪双持。以此爪发起拼点前须弃两张基本牌；打出的【杀】点数至少视为 J。若本次拼点令对方受伤，对方下个行动阶段跳过。</td></tr>
+                  <tr><td>右镰刀爪</td><td>装备 · DeadCells</td><td>×1</td><td>可与左镰刀爪双持。以此爪攻击时对方不能以【防】响应，你造成的伤害 +1；本回合用过左爪则再 +1。拼点结束后你跳过行动阶段。</td></tr>
+                  <tr><td>突击盾</td><td>装备 · DeadCells</td><td>×1</td><td>你的【闪】可当作【防】使用。你打出【防】后，对方在本次拼点中不能再以【闪】响应。</td></tr>
+                  <tr><td>诅咒之刃</td><td>装备 · DeadCells</td><td>×1</td><td>拼点中你造成的伤害恒为 5。你受到伤害后立刻进入濒死。</td></tr>
+                  <tr><td>巨人口哨</td><td>功能 · DeadCells</td><td>×1</td><td>场上血量与饱食度之和最高的其他玩家受到 5 点伤害；并列时优先选择手牌最多者。</td></tr>
+                  <tr><td>力量药水</td><td>功能 · Minecraft</td><td>×2</td><td>行动阶段打出。本回合你在拼点中造成的伤害 +1。</td></tr>
+                  <tr><td>工作台</td><td>功能 · Minecraft</td><td>×2</td><td>行动阶段打出，弃置一张基本牌，摸一张装备牌。</td></tr>
+                  <tr><td>治疗药水</td><td>功能 · Minecraft</td><td>×3</td><td>行动阶段或濒死时打出，回复 2 点血量，不超过血量上限。</td></tr>
+                  <tr><td>蛋糕</td><td>功能 · Minecraft</td><td>×2</td><td>行动阶段打出，回复 3 点饱食度；其他存活玩家各回复 1 点饱食度。</td></tr>
+                  <tr><td>不死图腾</td><td>装备 · Minecraft</td><td>×2</td><td>你进入濒死时，弃置此牌并将血量回复至 4 点。</td></tr>
+                  <tr><td>重锤</td><td>装备 · Minecraft</td><td>×1</td><td>某次拼点中你打出过 X 张牌，则你胜利时对对方造成的伤害额外 +X-1。</td></tr>
+                  <tr><td>T公司协议</td><td>功能 · ProjectMoon</td><td>×1</td><td>其他玩家的行动阶段可打出。你获得一个额外回合；额外回合在当前回合结束后立即开始。</td></tr>
+                  <tr><td>剧烈搏动</td><td>功能 · ProjectMoon</td><td>×1</td><td>行动阶段打出。本回合拼点次数不限，拼点伤害 +2；其他玩家进入濒死时立即死亡。回合结束时若无人死亡，你直接死亡。</td></tr>
+                  <tr><td>鹅卵石</td><td>功能 · ProjectMoon</td><td>×2</td><td>行动阶段打出。接下来两个回合开始时各回复 2 点血量；效果结束前，你进入濒死时直接死亡。</td></tr>
+                  <tr><td>失乐园</td><td>装备 · ProjectMoon</td><td>×1</td><td>你无法以常规方式恢复血量。受到不大于 2 点的伤害时将其吸收；大于 2 点时减免 1 点。拼点中你造成 X 点伤害后回复 X-1 点血量。</td></tr>
+                  <tr><td>笑靥</td><td>装备 · ProjectMoon</td><td>×1</td><td>场上有人死亡时，你的血量回满；若该玩家由你淘汰，你的饱食度也回满。</td></tr>
+                  <tr><td>魔弹</td><td>装备 · ProjectMoon</td><td>×1</td><td>拼点时你不能以【杀】接【杀】。拼点胜利时，对目标及其后至多两名存活玩家各造成等量伤害。</td></tr>
+                  <tr><td>咱俩练练</td><td>功能 · DeltaForce</td><td>×1</td><td>你成为拼点目标时可在拼点前打出：若你最终赢得本次拼点，对方的行动阶段立即结束。</td></tr>
+                  <tr><td>防暴盾牌</td><td>功能 · DeltaForce</td><td>×2</td><td>拼点前打出：若你先手，对方无法响应你打出的首张【杀】；若对方先手，声明一个点数，若对方手中没有该点数的【杀】，本次拼点失效。</td></tr>
+                  <tr><td>.338马格南</td><td>功能 · DeltaForce</td><td>×2</td><td>行动阶段可弃置此牌并摸一张功能牌。装备【AWM】时，也可在拼点前打出：若你赢得本次拼点，对方直接进入濒死。</td></tr>
+                  <tr><td>AWM</td><td>装备 · DeltaForce</td><td>×2</td><td>本体无特殊效果；装备后，可在拼点前打出【.338马格南】。若你赢得该次拼点，对方直接进入濒死。</td></tr>
+                  <tr><td>G18</td><td>装备 · DeltaForce</td><td>×1</td><td>你拼点胜利时，获得对方装备区的一张装备牌，放入你的手牌。</td></tr>
+                  <tr><td>六套</td><td>装备 · DeltaForce</td><td>×1</td><td>你受到的每次伤害 -1（最低 0）。</td></tr>
+                  <tr><td>巧乐兹</td><td>功能 · Meme</td><td>×1</td><td>行动阶段打出，令自己的饱食度与血量回满；若回合结束时你还有手牌，则你直接死亡。</td></tr>
+                  <tr><td>我要验牌</td><td>功能 · Meme</td><td>×2</td><td>行动阶段打出，展示一名玩家的所有手牌。</td></tr>
+                  <tr><td>拼好饭</td><td>功能 · Meme</td><td>×2</td><td>行动阶段打出，令场上一名其他玩家与你同时回复 3 点饱食度。</td></tr>
+                  <tr><td>登dua郎</td><td>功能 · Meme</td><td>×1</td><td>行动阶段打出，选择一名玩家观看其一张手牌；可打出一张【杀】对其造成对应伤害，并获得观看的牌。</td></tr>
+                  <tr><td>诬告</td><td>功能 · Meme</td><td>×2</td><td>行动阶段打出，指定一名玩家弃置自己所有手牌，随后摸等量的基本牌。</td></tr>
+                  <tr><td>钢管</td><td>装备 · Meme</td><td>×1</td><td>被装备或被弃置时，场上除你以外的所有人弃置所有基本牌。你在拼点中每打出一张【杀】，对方须弃置一张手牌。</td></tr>
+                  <tr><td>单身冰棍</td><td>功能 · Undertale</td><td>×3</td><td>行动阶段打出，回复 2 点饱食度。</td></tr>
+                  <tr><td>宅龙泡面</td><td>功能 · Undertale</td><td>×2</td><td>行动阶段打出，等概率触发：泡面回复 1 点饱食度，或干吃回复 3 点饱食度。</td></tr>
+                  <tr><td>情侣冰棍</td><td>功能 · Undertale</td><td>×2</td><td>行动阶段打出，回复 2 点血量，随后将一张【单身冰棍】置入任意一名玩家（包括自己）的手牌。</td></tr>
+                  <tr><td>狗剩</td><td>功能 · Undertale</td><td>特殊获取</td><td>不进入牌堆，也无法在弃牌阶段被弃置，且不能用于整备。行动阶段若手中【狗剩】少于 8 张，可打出一张，再摸两张【狗剩】。</td></tr>
+                  <tr><td>神器</td><td>功能 · Undertale</td><td>×2</td><td>行动阶段打出，将一张【狗剩】置入任意一名玩家（包括自己）的手牌。</td></tr>
+                  <tr><td>提米盔甲</td><td>装备 · Undertale</td><td>×1</td><td>每个回合，你只会受到第一次伤害，此后的伤害均免疫。</td></tr>
+                  <tr><td>惊堂木</td><td>功能 · Vocaloid</td><td>×1</td><td>某名玩家的回合开始前，你可以打出此牌，令该回合被跳过。</td></tr>
+                  <tr><td>脑蚀</td><td>功能 · Vocaloid</td><td>×2</td><td>某名玩家的回合开始前，你可以打出此牌，令其在该回合内无法整备，也不能消耗饱食度摸牌。</td></tr>
+                  <tr><td>视奸</td><td>功能 · Vocaloid</td><td>×2</td><td>某名玩家的回合开始前，你可以打出此牌，令该名玩家本回合内手牌公开。</td></tr>
+                  <tr><td>水母病</td><td>功能 · Vocaloid</td><td>×1</td><td>行动阶段打出，令自己血量回满；本回合中你的行动不会失效且不受限制，但回合结束时需要弃置所有手牌。</td></tr>
+                  <tr><td>无名歌者的吉他</td><td>装备 · Vocaloid</td><td>×2</td><td>你赢得拼点时，可弃置自己手牌中点数和不小于 16 的任意张牌，令场上发生一件特殊事件。</td></tr>
+                  <tr><td>狼牙棒</td><td>装备 · Vocaloid</td><td>×1</td><td>在你的回合中，其他玩家打出的功能牌均失效。</td></tr>
+                  <tr><td>反物质子弹</td><td>功能 · 三体</td><td>×1</td><td>拼点前打出。本次拼点中，你打出的所有黑桃【杀】均视为造成 3 点伤害。</td></tr>
+                  <tr><td>引力波天线</td><td>功能 · 三体</td><td>×2</td><td>行动阶段打出，令场上发生一件随机特殊事件。</td></tr>
+                  <tr><td>思想钢印</td><td>功能 · 三体</td><td>×2</td><td>行动阶段打出，令包括你在内的任意一名玩家本回合中某种花色的手牌均视为另一种花色。</td></tr>
+                  <tr><td>黑域</td><td>功能 · 三体</td><td>×1</td><td>行动阶段打出。从此刻起直到你的下一个回合开始，你无法成为拼点的目标，也不能发起拼点。</td></tr>
+                  <tr><td>次声波氢弹</td><td>装备 · 三体</td><td>×1</td><td>你的伤害均为真实伤害，无视减伤与免疫效果；你获得被你杀死的人的所有牌，包括装备。</td></tr>
+                  <tr><td>水滴</td><td>装备 · 三体</td><td>×1</td><td>拼点时，你接牌没有点数大小限制。</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <ul>
+              <li><strong>左镰刀爪的点数：</strong>「J/Q/K 中可接的最小点数」按视为 J 处理；若原【杀】点数更高则保留原点数，界面会标注视为点数。</li>
+              <li><strong>双持选择：</strong>同时装备两爪时，每次发起拼点都要选择本场使用的爪；AI 会按手牌与目标血量自动选择。</li>
+              <li><strong>右爪收招：</strong>无论拼点结果如何，以右爪发起的拼点结束后直接跳过本回合剩余的行动阶段，进入弃牌阶段。</li>
+              <li><strong>禁止响应：</strong>右爪禁止的是【防】，突击盾可令【闪】视为【防】，因而同样无法响应；突击盾打出【防】后施加的是禁止【闪】。</li>
+              <li><strong>冰铠甲：</strong>只能在该次拼点的首张【杀】结算前打出，双方都可使用；首次伤害被防止后立即消耗，先手转移与封锁响应同时生效，过期作废。</li>
+              <li><strong>重锤：</strong>只统计该次拼点中你亲手打出的牌，包括拼点前打出的功能牌、起手的【杀】、接牌与继续出【杀】；你最终赢得该次拼点并造成伤害时，伤害额外 +X-1。被【青钢剑】无效时不计加成。</li>
+              <li><strong>诅咒之刃：</strong>造成的拼点伤害固定为 5，其它增伤不再叠加；受到任意伤害后直接进入濒死，仍可正常自救。</li>
+              <li><strong>濒死顺序：</strong>先自动触发【不死图腾】，再使用【治疗药水】，最后消耗饱食度；回复量均不超过上限。</li>
+              <li><strong>巨人口哨：</strong>自动选择「血量 + 饱食度」最高的其他玩家，并列时选其中手牌最多者；伤害来源算作你。</li>
+              <li><strong>T公司协议：</strong>只在你处于回合外、其他玩家行动阶段时可打出；结算后你立即获得一个额外回合，额外回合结束再继续原座次。</li>
+              <li><strong>剧烈搏动：</strong>本回合可重复向不同玩家发起拼点，拼点伤害 +2；其他玩家濒死时不再自救、直接淘汰。若本回合无人死亡，回合结束时你直接死亡。</li>
+              <li><strong>鹅卵石：</strong>接下来两个回合开始时各回复 2 点血量，计数在回合开始时递减；效果结束前进入濒死直接淘汰，无法自救。</li>
+              <li><strong>失乐园：</strong>装备期间【治疗药水】、饱食度回血与【鹅卵石】回复全部失效（含濒死自救）；≤2 点伤害被完全吸收（不触发诅咒之刃反弹），>2 点伤害减免 1 点。拼点造成的 X 点伤害结算后回复 X-1 点血量。</li>
+              <li><strong>笑靥：</strong>任意玩家死亡时触发，包括被淘汰的你本人以外者；「由你淘汰」指最后伤害来源为你的那次淘汰。</li>
+              <li><strong>魔弹：</strong>不能用【杀】接【杀】反制；拼点胜利时伤害对目标及其后至多两名存活玩家（按座次）各结算一次等量伤害，并分别走濒死流程。</li>
+              <li><strong>咱俩练练：</strong>只能在你成为拼点目标时、首张【杀】结算前打出；你最终赢得本次拼点即触发，发起者的行动阶段立即结束。受到任意伤害则效果失效。</li>
+              <li><strong>防暴盾牌：</strong>两种用法都以拼点前为窗口，只对那次拼点生效。你先手时，对方无法响应首张【杀】；对方先手时，你声明点数，对方手中没有该点数的【杀】则本次拼点失效，且本次【杀】已被弃置，发起者本回合不能再次对其发起拼点。声明成功拦截时盾牌同样会被弃置。</li>
+              <li><strong>.338马格南：</strong>未装备【AWM】时只能在行动阶段弃牌换功能牌；装备后仍可如此使用，也可在拼点前打出，只对那次拼点生效。以【杀】实际造成伤害并赢得拼点才触发直接濒死，对方成功接牌免伤则不触发。</li>
+              <li><strong>G18：</strong>「拼点胜利」与【寒冰剑】、【魔弹】的判定一致；目标没有装备牌时不会夺取；夺来的装备直接进入手牌，不占用你的装备栏。</li>
+              <li><strong>六套：</strong>每次受到的伤害 -1，包含拼点与功能牌伤害，最低减到 0；减为 0 时不会触发濒死，也不触发受击类效果。</li>
+              <li><strong>AWM：</strong>本体不提供任何效果，仅作为【.338马格南】在拼点前打出的前置条件；若【AWM】在拼点前被替换或弃置，则无法再以此法打出。</li>
+              <li><strong>巧乐兹：</strong>结算时直接把血量与饱食度补满；进入结束阶段后若仍有手牌立即死亡，弃牌阶段弃到 0 张才能活下来，被他人淘汰则不再触发。</li>
+              <li><strong>登dua郎：</strong>观看的牌从目标手牌中随机抽取并公开；随后可打出一张【杀】，只按该牌点数造成 1–3 点伤害，不进入拼点流程，也不触发接牌；打出【杀】时才夺走观看的牌。</li>
+              <li><strong>诬告：</strong>目标弃置全部手牌后，从基本牌堆补摸等量基本牌；手牌为 0 的玩家不能成为目标。</li>
+              <li><strong>钢管：</strong>装备时与从装备区被弃置时各触发一次，其他人弃置全部基本牌（不含功能牌与装备牌）；被【顺手牵羊】拿走不算弃置。拼点中每打出一张【杀】，当前对手弃置一张手牌；对手装备【青钢剑】时该拼点效果失效。</li>
+              <li><strong>单身冰棍 / 宅龙泡面：</strong>只回复饱食度，回复量不超过 6 点上限；泡面与干吃各 50%。</li>
+              <li><strong>情侣冰棍：</strong>先回复自己 2 点血量，再把一张【单身冰棍】交给任意一名存活玩家；可交给自己，交出的【单身冰棍】是新的牌，不占用功能牌堆。</li>
+              <li><strong>狗剩：</strong>只能由【神器】或【狗剩】自身效果置入，不会洗回牌堆，也不能用于整备。弃牌阶段优先弃置其他手牌，当手中只剩【狗剩】时即使超出上限也不再弃置。行动阶段手中【狗剩】少于 8 张才可打出，打出一张后手牌中的【狗剩】净增 1 张。</li>
+              <li><strong>神器：</strong>可以把【狗剩】塞给自己或任意一名存活玩家，用来卡住对手的弃牌上限。</li>
+              <li><strong>提米盔甲：</strong>按「回合」刷新，每个回合第一次受到的伤害照常结算，此后同回合内的所有伤害来源均被免疫；受到伤害后先刷新计数，再由【失乐园】【六套】等其他装备依次结算。</li>
+              <li><strong>回合开始前：</strong>【惊堂木】【脑蚀】【视奸】的使用窗口在某名玩家的回合开始之前，任何存活玩家都可打出；按座次依次询问，结算顺序以打出顺序为准，每张都可被【无懈可击】抵消。</li>
+              <li><strong>惊堂木：</strong>被跳过的回合不进行开始阶段，也不回复饱食度、不摸牌；同一回合一旦被跳过，就不再询问其他玩家是否继续出牌。</li>
+              <li><strong>脑蚀：</strong>目标本回合不能整备，也不能消耗饱食度摸基本牌；进食回血与使用手牌不受影响。处于【水母病】状态时可无视这条限制。</li>
+              <li><strong>视奸：</strong>目标本回合的手牌在座位上公开显示花色与点数，摸牌与弃牌都会实时更新，回合结束后恢复隐藏。</li>
+              <li><strong>水母病：</strong>打出后血量立刻回满，本回合你的行动不受【脑蚀】【狼牙棒】等封锁影响，也无法被【无懈可击】抵消；结束阶段先弃置全部手牌，再按 0 张计算弃牌上限。</li>
+              <li><strong>无名歌者的吉他：</strong>「拼点胜利」的判定与【寒冰剑】【G18】一致，每次拼点最多触发一次；弃置的牌合计点数必须不小于 16，事件按当前未生效的特殊事件随机产生。</li>
+              <li><strong>狼牙棒：</strong>只在你自己的回合内生效：其他玩家打出的功能牌（包括【无懈可击】）均失效；你的功能牌与他人回合外的功能牌照常结算。</li>
+              <li><strong>反物质子弹：</strong>只影响本次拼点中你打出的黑桃【杀】，伤害固定为 3 点，不再按点数计算，也仍然受力量药水、镰刀爪、诅咒之刃等加成覆盖。</li>
+              <li><strong>引力波天线：</strong>随机产生一件当前未生效的特殊事件；若所有事件都已经在场，则随机刷新其中一件的持续时间。结算前后都可被【无懈可击】反制。</li>
+              <li><strong>思想钢印：</strong>只改变目标的「花色含义」，不改变牌面点数：被映射的花色按目标花色结算牌名与响应限制（如 ♦ 视为 ♠ 后是【杀】）。映射在回合结束时清除。</li>
+              <li><strong>黑域：</strong>打出后立即生效，直到你的下一个回合开始时解除；期间你既不能被他人选为拼点目标，也不能主动发起拼点，仍可正常使用其他功能牌。</li>
+              <li><strong>次声波氢弹：</strong>你的所有伤害都跳过减伤与免疫结算，【提米盔甲】【失乐园】【六套】等均无法抵挡；被【青钢剑】压制时失效。你击杀的玩家，其手牌与装备直接加入你的手牌。</li>
+              <li><strong>水滴：</strong>接牌与夺回先手时不再检查点数是否严格大于桌面牌，但接杀、接闪、接防的结算方式与响应禁止（右镰刀爪、突击盾、魔弹、防暴盾牌）仍然生效。</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="rule-card" id="events">
+          <div class="rule-card__head">
+            <span class="rule-card__num">09</span>
+            <h2 class="rule-card__title">特殊事件与设置</h2>
+          </div>
+          <div class="rule-card__body">
+            <p>
+              特殊事件不属于任何牌堆，而是出现在场上的<strong>全局状态</strong>：
+              事件按轮次持续，余量显示在桌面提示区，可同时存在多件，持续期间对所有玩家生效。
+              事件只能由【引力波天线】、【无名歌者的吉他】或开局开关产生；同一事件再次出现时刷新其持续时间，不会叠加两份。
+            </p>
+            <div class="rule-table-wrap">
+              <table class="rule-table">
+                <thead>
+                  <tr><th>事件</th><th>持续</th><th>效果</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>丰饶</td><td>1 轮</td><td>每名玩家回合开始的饱食度回复 +1；你那“摸两张基本牌”的饱食度行动不再计入次数上限，弃牌阶段也无需弃牌。</td></tr>
+                  <tr><td>侵蚀</td><td>2 轮</td><td>每当你发起拼点或打出功能牌，结算前先失去 1 点血量上限（血量同步下降）；事件结束后血量上限恢复。</td></tr>
+                  <tr><td>治安</td><td>2 轮</td><td>所有玩家均不能发起拼点，也不能成为拼点目标；其他行动照常。</td></tr>
+                  <tr><td>瘟疫</td><td>1 轮</td><td>每名玩家回合开始时失去 1 点血量；此期间任何人进入濒死都直接死亡，无法自救。</td></tr>
+                  <tr><td>磁暴</td><td>2 轮</td><td>所有装备失效（含青钢剑、寒冰剑等）；功能牌在结算前被干扰，效果直接失效，但仍会被消耗并弃置。</td></tr>
+                  <tr><td>饥荒</td><td>2 轮</td><td>每名玩家回合开始时不再回复饱食度。</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p><strong>开局设置：</strong>开始对局前可在设置区调整两项开关，两者默认关闭。</p>
+            <ul>
+              <li><strong>自然特殊事件：</strong>开启后，从第 3 轮起每个回合开始时都有概率自然发生一件特殊事件，默认概率 3%，可在 1–100% 之间调整。</li>
+              <li><strong>开局休战：</strong>开启后，前 X 轮内所有玩家都无法进行需要选定目标的行动（发起拼点、过河拆桥、顺手牵羊、思想钢印、拼好饭等）；X 默认 1 轮，可在 1–9 之间调整。可使用功能牌、装备牌与饱食度行动。</li>
+            </ul>
+            <p class="rule-callout">
+              <strong>与装备的交互：</strong>【磁暴】期间【次声波氢弹】等装备全部失效，【不死图腾】也无法触发；
+              【治安】与开局休战期间，人机同样不会选择需要指定目标的功能牌。
+            </p>
+          </div>
+        </section>
+
+        <section class="rule-card" id="resolve">
+          <div class="rule-card__head">
+            <span class="rule-card__num">10</span>
+            <h2 class="rule-card__title">淘汰与演练</h2>
+          </div>
+          <div class="rule-card__body">
+            <ul>
+              <li>血量降到 0 或以下进入濒死：先触发装备的【不死图腾】，再可打出【治疗药水】，之后不断消耗饱食度回复血量，直到血量为正；也可放弃自救。</li>
+              <li>濒死未能回到正数即被淘汰，弃置全部手牌与装备；你被淘汰时立即结算最终名次。</li>
+              <li>人机濒死时会自动使用可用手段自救；自救失败才被淘汰。</li>
+              <li>人机会优先对血量最低的对手发起拼点，并根据伤害档位选择接杀、接闪、接防或不接；也会使用功能牌、装备牌与饱食度行动。</li>
+              <li>轮到你接牌、反制功能牌、夺回先手、继续出【杀】、拼点前出牌或选择他人手牌时，界面会在主页面提示，需要选牌时直接在手牌区上方展开选牌面板，计时条保持可见。</li>
+              <li>胜率与对局数保存在本机浏览器中，不跨设备同步，也不上传服务器。</li>
+            </ul>
+            <p class="rule-callout">
+              本作为同人性质的玩法演示，与任何商业卡牌游戏无关。界面与卡牌均为原创设计，仅供演示。
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <div>
+        <div class="footer__brand">
+          <span class="brand__mark brand__mark--sm" aria-hidden="true">融</span>
+          <span class="footer__name">融合杀</span>
+        </div>
+        <p class="footer__note">
+          本作是同人性质的玩法演示，与任何商业卡牌游戏无关。界面与卡牌均为原创设计，仅供演示。
+        </p>
+      </div>
+      <nav class="footer__links" aria-label="页脚导航">
+        <a href="index.html">大厅</a>
+        <a href="battle.html">单机演练</a>
+        <a href="gallery.html">卡牌图鉴</a>
+        <a href="rules.html">规则</a>
+        <span>© <span data-year>2026</span> 融合杀</span>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/rules.js"></script>
+</body>
+</html>
