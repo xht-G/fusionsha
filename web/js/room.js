@@ -22,6 +22,11 @@
   var joinBtn = document.getElementById('joinBtn');
   var leaveBtn = document.getElementById('leaveBtn');
   var enterGameBtn = document.getElementById('enterGameBtn');
+  var roomSettings = document.getElementById('roomSettings');
+  var optEvents = document.getElementById('optEvents');
+  var optEventChance = document.getElementById('optEventChance');
+  var optTruce = document.getElementById('optTruce');
+  var optTruceRounds = document.getElementById('optTruceRounds');
   var roomChat = document.getElementById('roomChat');
   var roomChatForm = document.getElementById('roomChatForm');
   var roomChatInput = document.getElementById('roomChatInput');
@@ -71,6 +76,12 @@
     }
     startBtn.hidden = !(room.status === 'waiting' && isHost());
     startBtn.disabled = !allReady;
+    var showSettings = room.status === 'waiting' && isHost();
+    roomSettings.hidden = !showSettings;
+    optEvents.disabled = !showSettings;
+    optEventChance.disabled = !showSettings || !optEvents.checked;
+    optTruce.disabled = !showSettings;
+    optTruceRounds.disabled = !showSettings || !optTruce.checked;
     joinBtn.hidden = !(room.status === 'waiting' && !joined && members.length < room.max_players);
     leaveBtn.hidden = !joined;
     enterGameBtn.hidden = !(room.status !== 'waiting' && room.current_game_id);
@@ -187,11 +198,32 @@
     await loadRoom();
   });
 
+  optEvents.addEventListener('change', function () {
+    optEventChance.disabled = !optEvents.checked || roomSettings.hidden;
+  });
+
+  optTruce.addEventListener('change', function () {
+    optTruceRounds.disabled = !optTruce.checked || roomSettings.hidden;
+  });
+
   startBtn.addEventListener('click', async function () {
     startBtn.disabled = true;
     startBtn.textContent = '开局中…';
+    var chancePct = Number(optEventChance.value);
+    if (!Number.isFinite(chancePct)) chancePct = 3;
+    chancePct = Math.min(100, Math.max(1, chancePct));
+    var truceRounds = Number(optTruceRounds.value);
+    if (!Number.isFinite(truceRounds)) truceRounds = 1;
+    truceRounds = Math.min(9, Math.max(1, Math.round(truceRounds)));
     var res = await client.functions.invoke('app', {
-      body: { action: 'start', roomId: roomId }
+      body: {
+        action: 'start',
+        roomId: roomId,
+        naturalEvents: !!optEvents.checked,
+        eventChance: optEvents.checked ? chancePct / 100 : 0.03,
+        truce: !!optTruce.checked,
+        truceRounds: truceRounds
+      }
     });
     if (res.error || !res.data || !res.data.gameId) {
       var code = res.data && res.data.error;

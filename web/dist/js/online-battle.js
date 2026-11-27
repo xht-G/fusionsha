@@ -34,6 +34,15 @@
     over: '对局结束'
   };
 
+  var EVENT_TEXT = {
+    fengrao: '每名玩家回合开始时饱食度回复量 +1；扣除饱食度摸牌无次数限制；期间没有弃牌阶段',
+    qinshi: '当有玩家打出功能牌或发起拼点时扣除 1 点血量上限，归零则直接死亡；事件结束后上限恢复',
+    zhian: '期间不能进行拼点',
+    wenyi: '每名玩家回合开始时扣除 1 点血量；期间进入濒死的玩家直接死亡',
+    cibao: '场上所有装备牌失效；期间打出的所有功能牌失效',
+    jihuang: '玩家回合开始时不再有饱食度回复'
+  };
+
   var PRE_TURN_IDS = ['jingtangmu', 'naoshi', 'shijian'];
   var OWNER_ONLY = [
     'wuzhong', 'liliang', 'gongzuotai', 'zhiliao', 'dangao', 'juren', 'julie',
@@ -46,6 +55,7 @@
 
   var els = {
     table: document.getElementById('table'),
+    board: document.getElementById('board'),
     seatStrip: document.getElementById('seatStrip'),
     seatTop: document.getElementById('seat-top'),
     seatLeft: document.getElementById('seat-left'),
@@ -68,6 +78,7 @@
     duelArrow: document.getElementById('duelArrow'),
     duelDamage: document.getElementById('duelDamage'),
     duelState: document.getElementById('duelState'),
+    eventStrip: document.getElementById('eventStrip'),
     revealInfo: document.getElementById('revealInfo'),
     basicLabel: document.getElementById('basicLabel'),
     functionLabel: document.getElementById('functionLabel'),
@@ -155,6 +166,7 @@
       NO_TARGET: '没有可以指定的人。',
       DUEL_LIMIT: '本回合出杀次数已经用完。',
       DUEL_BLOCKED: '当前不能发起拼点。',
+      TRUCE_BLOCKED: '开局休战期间不能进行需要选定目标的行动。',
       TARGET_ALREADY_DUELED: '本回合已经对这名玩家出过杀了。',
       NOT_SHA: '发起拼点必须使用【杀】。',
       NOT_FUNCTION: '这张牌不是功能牌。',
@@ -266,6 +278,27 @@
     return !!functionTargetKind(id);
   }
 
+  function truceLeft() {
+    return view && view.truce > 0 ? view.truce : 0;
+  }
+
+  function eventOn(id) {
+    return !!(view && (view.events || []).some(function (e) { return e.id === id; }));
+  }
+
+  function duelLockText() {
+    if (eventOn('zhian')) return '【治安】期间不能发起拼点';
+    if (truceLeft() > 0) return '开局休战：余 ' + truceLeft() + ' 轮';
+    return '';
+  }
+
+  function targetLocked(card) {
+    if (!card) return false;
+    var kind = card.id === 'sha' ? 'other' : functionTargetKind(card.id);
+    if (kind !== 'other' && kind !== 'any') return false;
+    return truceLeft() > 0;
+  }
+
   function damageForPoint(point) {
     if (point >= 11) return 3;
     if (point >= 6) return 2;
@@ -338,9 +371,10 @@
     if (selected.length !== 1) return '';
     var card = selectedCard();
     if (!card) return '';
-    if (card.id === 'sha') return 'other';
-    if (card.type === 'function') return functionTargetKind(card.id);
-    return '';
+    var kind = card.id === 'sha' ? 'other' : (card.type === 'function' ? functionTargetKind(card.id) : '');
+    if ((kind === 'other' || kind === 'any') && truceLeft() > 0) return '';
+    if (kind === 'other' && card.id === 'sha' && eventOn('zhian')) return '';
+    return kind;
   }
 
   function canPickTarget() { return !!targetKind(); }
@@ -379,8 +413,10 @@
       return false;
     }
     if (view.phase === 'play' && view.turn === view.you.seat) {
+      if (card.id === 'sha') return !duelLockText();
+      if (card.type === 'function' && isPlayableFunction(card.id)) return !targetLocked(card);
       if (card.type === 'basic' || card.type === 'equipment') return true;
-      return card.type === 'function' && isPlayableFunction(card.id);
+      return false;
     }
     return false;
   }
@@ -402,8 +438,8 @@
       return '';
     }
     if (view.phase === 'play' && view.turn === view.you.seat) {
-      if (card.id === 'sha') return '出杀';
-      if (card.type === 'function' && isPlayableFunction(card.id)) return '打出';
+      if (card.id === 'sha') return eventOn('zhian') ? '治安中' : (truceLeft() > 0 ? '休战中' : '出杀');
+      if (card.type === 'function' && isPlayableFunction(card.id)) return targetLocked(card) ? '休战中' : '打出';
       if (card.type === 'equipment') return '装备';
       if (card.type === 'basic' || card.type === 'function') return '整备';
     }
@@ -537,7 +573,7 @@
     else if (chosen) flag = '<span class="seat__flag">目标</span>';
     else if (p.isTurn && view.phase !== 'over') flag = '<span class="seat__flag">回合中</span>';
 
-    var vitals = SG.mcVitalGroup('heart', Math.max(0, p.hp), 6, '血量') +
+    var vitals = SG.mcVitalGroup('heart', Math.max(0, p.hp), p.maxHp || 6, '血量') +
       SG.mcVitalGroup('drumstick', p.satiety, 6, '饱食度');
 
     var equips = [];
@@ -628,10 +664,29 @@
       ? '对局结束'
       : (turnPlayer ? '轮到 ' + turnPlayer.name : '等待行动');
     els.boardPhase.textContent = view.players.length + ' 人 · ' + (PHASE_TEXT[view.phase] || '联机对局');
-    if (view.event) {
-      els.boardHint.textContent = '事件【' + view.event.name + '】生效中';
-    } else if (view.duel) {
+    var events = view.events || (view.event ? [view.event] : []);
+    var chips = events.map(function (e) {
+      var remain = e.remaining != null ? e.remaining : Math.max(0, (e.expiresRound || 0) - view.round + 1);
+      return '<span class="event-chip event-chip--' + esc(e.id) + '" title="' + esc(EVENT_TEXT[e.id] || '') + '">' +
+        '<b>' + esc(e.name) + '</b><i>余 ' + remain + ' 轮</i></span>';
+    });
+    if (truceLeft() > 0) {
+      chips.unshift('<span class="event-chip event-chip--truce" title="开局休战：前几轮不能进行需要选定目标的行动">' +
+        '<b>开局休战</b><i>余 ' + truceLeft() + ' 轮</i></span>');
+    }
+    if (chips.length) {
+      els.eventStrip.hidden = false;
+      els.eventStrip.innerHTML = chips.join('');
+    } else {
+      els.eventStrip.hidden = true;
+      els.eventStrip.innerHTML = '';
+    }
+    if (view.duel) {
       els.boardHint.textContent = '拼点由先手打出，点数更大就能接下这一击';
+    } else if (truceLeft() > 0) {
+      els.boardHint.textContent = '开局休战：余 ' + truceLeft() + ' 轮，期间不能出杀或对他人使用功能牌';
+    } else if (events.length) {
+      els.boardHint.textContent = '特殊事件：' + events.map(function (e) { return e.name; }).join('、');
     } else {
       els.boardHint.textContent = '行动阶段可以回血、摸牌、出杀、穿戴装备，或打出功能牌';
     }
@@ -1134,10 +1189,11 @@
     els.satLabel.classList.toggle('is-low', !!mine && mine.satiety <= 1);
 
     var brain = !!(mine && mine.statuses && mine.statuses.indexOf('脑蚀') >= 0);
+    var fengrao = (view.events || []).some(function (e) { return e.id === 'fengrao'; });
     if (turn) {
-      var hpFull = mine ? mine.hp >= 6 : false;
+      var hpFull = mine ? mine.hp >= (mine.maxHp || 6) : false;
       var noSatiety = mine ? mine.satiety < 1 : true;
-      var drawLimit = mine ? mine.drawsUsed >= 2 : true;
+      var drawLimit = mine ? mine.drawsUsed >= 2 && !fengrao : true;
       setDisabled(els.heal, hpFull || noSatiety || brain,
         brain ? '脑蚀：本回合无法消耗饱食度' : (hpFull ? '血量已满' : (noSatiety ? '饱食度不足' : '')));
       setDisabled(els.draw, noSatiety || drawLimit || brain,
@@ -1146,7 +1202,7 @@
         brain ? '脑蚀：本回合无法整备' : (noSatiety ? '饱食度不足' : '先在手里选中两张同类牌'));
       setDisabled(els.equip, !(turn && selected.length === 1 && card && card.type === 'equipment'),
         '先选中一张装备牌');
-      els.actionHint.textContent = '本回合摸牌 ' + (mine ? mine.drawsUsed : 0) + '/2 · 已出杀 ' +
+      els.actionHint.textContent = '本回合摸牌 ' + (mine ? mine.drawsUsed : 0) + (fengrao ? '/∞' : '/2') + ' · 已出杀 ' +
         (mine ? mine.duelsUsed : 0) + '/3';
     } else {
       setDisabled(els.heal, true, '');
@@ -1156,7 +1212,7 @@
       if (p) {
         els.actionHint.textContent = pendingLabelText(p);
       } else {
-        els.actionHint.textContent = mine ? '血量 ' + mine.hp + '/6 · 饱食 ' + mine.satiety + '/6' : '';
+        els.actionHint.textContent = mine ? '血量 ' + mine.hp + '/' + (mine.maxHp || 6) + ' · 饱食 ' + mine.satiety + '/6' : '';
       }
     }
   }
@@ -1244,9 +1300,65 @@
     });
   }
 
+  function boardFx(text, tone) {
+    if (!els.board) return;
+    var old = els.board.querySelectorAll('.board-fx');
+    for (var i = 0; i < old.length; i += 1) old[i].remove();
+    var node = document.createElement('div');
+    node.className = 'board-fx' + (tone ? ' board-fx--' + tone : '');
+    node.textContent = text;
+    els.board.appendChild(node);
+    window.setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1500);
+  }
+
+  function seatFx(seat, text, heal) {
+    var sv = null;
+    for (var i = 0; i < seatViews.length; i += 1) {
+      if (seatViews[i].player.seat === seat) { sv = seatViews[i]; break; }
+    }
+    if (!sv || !sv.el) return;
+    var node = document.createElement('span');
+    node.className = 'seat__damage' + (heal ? ' seat__damage--heal' : '');
+    node.textContent = text;
+    sv.el.appendChild(node);
+    sv.el.classList.add(heal ? 'is-heal' : 'is-hit');
+    window.setTimeout(function () {
+      if (sv.el) {
+        sv.el.classList.remove('is-hit');
+        sv.el.classList.remove('is-heal');
+      }
+    }, 650);
+    window.setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1200);
+  }
+
+  function runFx(prev, next) {
+    var prevHp = {};
+    (prev.players || []).forEach(function (p) { prevHp[p.seat] = p.hp; });
+    (next.players || []).forEach(function (p) {
+      if (!(p.seat in prevHp)) return;
+      var diff = p.hp - prevHp[p.seat];
+      if (diff < 0) seatFx(p.seat, String(diff), false);
+      else if (diff > 0) seatFx(p.seat, '+' + diff, true);
+    });
+    var before = {};
+    (prev.events || []).forEach(function (e) { before[e.id] = e; });
+    var after = {};
+    (next.events || []).forEach(function (e) { after[e.id] = e; });
+    (next.events || []).forEach(function (e) {
+      if (!before[e.id]) boardFx('特殊事件 · ' + e.name, 'event');
+    });
+    (prev.events || []).forEach(function (e) {
+      if (!after[e.id]) boardFx('事件结束 · ' + e.name, 'event-end');
+    });
+    if ((next.truce || 0) > 0 && !(prev.truce > 0)) {
+      boardFx('开局休战 · 余 ' + next.truce + ' 轮', 'truce');
+    }
+  }
+
   function applyView(next, force) {
     if (!next) return;
     if (view && next.version < view.version) return;
+    var prev = view;
     var pendingSig = next.pending ? next.pending.type + ':' + next.pending.player : '';
     if (pendingSig !== lastPendingSig) {
       lastPendingSig = pendingSig;
@@ -1257,6 +1369,11 @@
     view = next;
     pruneSelection();
     render(force || changed);
+    if (prev) {
+      try { runFx(prev, next); } catch (err) { /* 特效只是点缀 */ }
+    } else if ((next.truce || 0) > 0) {
+      boardFx('开局休战 · 余 ' + next.truce + ' 轮', 'truce');
+    }
     renderRoomBar();
     loadRoom();
     if (view.status === 'finished' || view.phase === 'over') showResult();
@@ -1373,6 +1490,11 @@
     var card = findCard(uid);
     if (!card) return;
     var p = pendingMine() ? view.pending : null;
+    if (!p && view.phase === 'play' && view.turn === view.you.seat && !cardUsable(card)) {
+      var lockMsg = card.id === 'sha' ? duelLockText()
+        : (targetLocked(card) ? '开局休战：余 ' + truceLeft() + ' 轮，不能对他人使用功能牌' : '');
+      if (lockMsg) { toast(lockMsg); return; }
+    }
     if (p && p.type === 'discard') {
       var index = selected.indexOf(uid);
       if (index >= 0) selected.splice(index, 1);

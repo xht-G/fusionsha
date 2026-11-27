@@ -188,10 +188,16 @@ Deno.serve(async (req) => {
     if (members.length < 2 || members.length > 8) return fail('INVALID_PLAYER_COUNT');
     if (members.some((m) => !m.ready)) return fail('NOT_ALL_READY');
 
+    const naturalEvents = body.naturalEvents === true || body.naturalEvents === 'true';
+    const chanceRaw = Number(body.eventChance);
+    const eventChance = Number.isFinite(chanceRaw) ? Math.min(1, Math.max(0, chanceRaw)) : 0.03;
+    const truce = body.truce === true || body.truce === 'true';
+    const truceRoundsRaw = Number(body.truceRounds);
+    const truceRounds = Number.isFinite(truceRoundsRaw) ? Math.min(9, Math.max(1, Math.round(truceRoundsRaw))) : 1;
     const state = createGame(members.map((m) => {
       const p = profileOf(m);
       return { id: m.user_id, accountId: p.account_id, name: p.game_name };
-    }));
+    }), { naturalEvents, eventChance, truce, truceRounds });
 
     const { data: game, error: gameError } = await admin
       .from('games')

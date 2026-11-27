@@ -65,6 +65,27 @@
             <div class="empty-box">正在读取玩家…</div>
           </div>
 
+          <div class="room-settings" id="roomSettings" hidden>
+            <label class="room-setting">
+              <input type="checkbox" id="optEvents">
+              <span>自然产生特殊事件<small>默认关闭；开启后第 3 轮起每回合有概率出现一件事件牌</small></span>
+            </label>
+            <label class="room-setting">
+              <span>每回合概率</span>
+              <input class="input room-setting__num" id="optEventChance" type="number" min="1" max="100" step="1" value="3">
+              <span>%</span>
+            </label>
+            <label class="room-setting">
+              <input type="checkbox" id="optTruce">
+              <span>开局休战<small>前 X 轮不能发起拼点，也不能使用需要选定目标的牌</small></span>
+            </label>
+            <label class="room-setting">
+              <span>休战轮数</span>
+              <input class="input room-setting__num" id="optTruceRounds" type="number" min="1" max="9" step="1" value="1">
+              <span>轮</span>
+            </label>
+          </div>
+
           <div class="room-ready-note" id="roomNote">所有人准备后，房主就可以开始对局。</div>
 
           <div class="room-actions">

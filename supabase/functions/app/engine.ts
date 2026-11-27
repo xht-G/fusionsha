@@ -38,6 +38,8 @@ export interface Player {
   name: string;
   seat: number;
   hp: number;
+  maxHp: number;
+  erosionLoss: number;
   satiety: number;
   hand: Card[];
   alive: boolean;
@@ -110,8 +112,10 @@ export interface GameLog {
   text: string;
 }
 
+export type EventId = 'fengrao' | 'qinshi' | 'zhian' | 'wenyi' | 'cibao' | 'jihuang';
+
 export interface EventState {
-  id: 'fengrao' | 'jihuang' | 'zhian' | 'wenyi' | 'cibao';
+  id: EventId;
   name: string;
   expiresRound: number;
 }
@@ -157,7 +161,8 @@ export interface GameState {
   reveal: RevealState | null;
   preTurnSeats: number[] | null;
   extraSeats: number[] | null;
-  event: EventState | null;
+  events: EventState[];
+  settings: { naturalEvents: boolean; eventChance: number; truce: boolean; truceRounds: number };
   deferredGuitar: { seat: number; other: number } | null;
 }
 
@@ -290,13 +295,24 @@ const SUIT_PAIRS: Array<[Suit, Suit]> = [
   ['♠', '♥'], ['♠', '♦'], ['♣', '♥'], ['♣', '♦'], ['♥', '♦'], ['♦', '♠']
 ];
 
-const EVENT_POOL: Array<{ id: EventState['id']; name: string; rounds: number }> = [
-  { id: 'fengrao', name: '丰收', rounds: 2 },
-  { id: 'jihuang', name: '饥荒', rounds: 2 },
-  { id: 'zhian', name: '治安', rounds: 2 },
-  { id: 'wenyi', name: '瘟疫', rounds: 2 },
-  { id: 'cibao', name: '磁暴', rounds: 2 }
-];
+const EVENT_DEFS: Record<EventId, { name: string; rounds: number; effect: string }> = {
+  fengrao: {
+    name: '丰饶',
+    rounds: 1,
+    effect: '每名玩家回合开始时饱食度回复量 +1；通过扣除饱食度摸牌不再有次数限制；期间没有弃牌阶段'
+  },
+  qinshi: {
+    name: '侵蚀',
+    rounds: 2,
+    effect: '当有玩家打出功能牌或发起拼点时扣除 1 点血量上限，归零则直接死亡；事件结束后上限恢复'
+  },
+  zhian: { name: '治安', rounds: 2, effect: '期间不能进行拼点' },
+  wenyi: { name: '瘟疫', rounds: 1, effect: '每名玩家回合开始时扣除 1 点血量；期间进入濒死的玩家直接死亡' },
+  cibao: { name: '磁暴', rounds: 2, effect: '场上所有装备牌失效；期间打出的所有功能牌失效' },
+  jihuang: { name: '饥荒', rounds: 2, effect: '玩家回合开始时不再有饱食度回复' }
+};
+const EVENT_POOL: EventId[] = ['fengrao', 'qinshi', 'zhian', 'wenyi', 'cibao', 'jihuang'];
+const DEFAULT_EVENT_CHANCE = 0.03;
 
 export function damageForPoint(point: number): number {
   if (point <= 0) return 0;
@@ -532,7 +548,7 @@ function eliminate(state: GameState, player: Player, source: Player | null = nul
   for (const q of state.players) {
     if (!q.alive || q === player) continue;
     if (!hasEquipped(state, q, 'xiaoye')) continue;
-    q.hp = MAX_HP;
+    q.hp = q.maxHp;
     if (source === q) q.satiety = MAX_SATIETY;
     log(state, `${q.name} 的【笑靥】绽放：血量回满${source === q ? '，饱食度也回满' : ''}。`);
   }
@@ -547,23 +563,79 @@ function setDeadline(state: GameState): void {
   state.deadline = deadlineIso();
 }
 
-function eventActive(state: GameState, id: EventState['id']): boolean {
-  return !!state.event && state.event.id === id;
+function eventActive(state: GameState, id: EventId): boolean {
+  return state.events.some((e) => e.id === id);
 }
 
-function expireEvent(state: GameState): void {
-  if (!state.event) return;
-  if (state.round > state.event.expiresRound) {
-    log(state, `特殊事件【${state.event.name}】结束。`);
-    state.event = null;
+function truceRoundsLeft(state: GameState): number {
+  if (!state.settings.truce) return 0;
+  return Math.max(0, state.settings.truceRounds - state.round + 1);
+}
+
+function truceActive(state: GameState): boolean {
+  return truceRoundsLeft(state) > 0;
+}
+
+function expireEvents(state: GameState): void {
+  if (!state.events.length) return;
+  const kept: EventState[] = [];
+  for (const e of state.events) {
+    if (state.round <= e.expiresRound) {
+      kept.push(e);
+      continue;
+    }
+    if (e.id === 'qinshi') {
+      for (const q of state.players) {
+        if (!q.erosionLoss) continue;
+        q.maxHp += q.erosionLoss;
+        q.erosionLoss = 0;
+        log(state, `${q.name} 的血量上限随【侵蚀】结束而恢复（${q.maxHp}）。`);
+      }
+    }
+    log(state, `特殊事件【${e.name}】结束。`);
   }
+  state.events = kept;
+}
+
+function spawnEvent(state: GameState, id: EventId, source: string | null): void {
+  const def = EVENT_DEFS[id];
+  if (!def) return;
+  const existing = state.events.find((e) => e.id === id);
+  if (existing) {
+    existing.expiresRound = state.round + def.rounds - 1;
+    log(state, `特殊事件【${def.name}】的持续时间被刷新（持续 ${def.rounds} 轮）。`);
+    return;
+  }
+  state.events.push({ id, name: def.name, expiresRound: state.round + def.rounds - 1 });
+  log(state, `${source ? source + '，' : ''}场上出现特殊事件【${def.name}】：${def.effect}。`);
 }
 
 function triggerRandomEvent(state: GameState, source: string): void {
-  const def = pickRandom(EVENT_POOL);
-  if (!def) return;
-  state.event = { id: def.id, name: def.name, expiresRound: state.round + def.rounds - 1 };
-  log(state, `${source}引发特殊事件【${def.name}】，持续 ${def.rounds} 轮。`);
+  const inactive = EVENT_POOL.filter((id) => !eventActive(state, id));
+  const pool = inactive.length ? inactive : EVENT_POOL;
+  const id = pickRandom(pool);
+  if (!id) return;
+  spawnEvent(state, id, source);
+}
+
+function chanceHit(chance: number): boolean {
+  const random = new Uint32Array(1);
+  crypto.getRandomValues(random);
+  return random[0] / 0x100000000 < chance;
+}
+
+function applyErosion(state: GameState, player: Player, what: string): void {
+  if (!player.alive || !eventActive(state, 'qinshi')) return;
+  player.maxHp -= 1;
+  player.erosionLoss += 1;
+  if (player.hp > player.maxHp) player.hp = player.maxHp;
+  log(state, `${player.name} 因${what}触发【侵蚀】，扣除 1 点血量上限（上限 ${Math.max(0, player.maxHp)}，血量 ${Math.max(0, player.hp)}）。`);
+  if (player.maxHp <= 0) {
+    log(state, `${player.name} 的血量上限归零，被【侵蚀】直接抹除。`);
+    eliminate(state, player);
+    return;
+  }
+  if (player.hp <= 0) beginDying(state, player, '【侵蚀】', false);
 }
 
 function beginDying(state: GameState, target: Player, reason: string, direct: boolean, source: Player | null = null): void {
@@ -647,10 +719,10 @@ function dealDamage(
   target.hp = Math.max(0, target.hp - amount);
   log(state, `${target.name} 受到 ${amount} 点伤害（${reason}），剩余 ${target.hp} 点血量。`);
   if (source && source.alive && source !== target && inDuel && hasEquipped(state, source, 'shile')) {
-    const gained = Math.min(Math.max(0, amount - 1), MAX_HP - source.hp);
+    const gained = Math.min(Math.max(0, amount - 1), source.maxHp - source.hp);
     if (gained > 0) {
       source.hp += gained;
-      log(state, `${source.name} 的【失乐园】汲取了 ${gained} 点血量（${source.hp}/${MAX_HP}）。`);
+      log(state, `${source.name} 的【失乐园】汲取了 ${gained} 点血量（${source.hp}/${source.maxHp}）。`);
     }
   }
   if (hasEquipped(state, target, 'zuzhou') && target.hp > 0) {
@@ -661,7 +733,7 @@ function dealDamage(
 }
 
 function healHp(target: Player, amount: number): number {
-  const healed = Math.min(amount, MAX_HP - target.hp);
+  const healed = Math.min(amount, target.maxHp - target.hp);
   target.hp += healed;
   return healed;
 }
@@ -852,7 +924,10 @@ function beginTurn(state: GameState, seat: number, extra = false): void {
   state.reveal = null;
   state.preTurnSeats = null;
   state.extraSeats = null;
-  expireEvent(state);
+  expireEvents(state);
+  if (state.settings.naturalEvents && state.round > 2 && chanceHit(state.settings.eventChance)) {
+    triggerRandomEvent(state, '自然发生');
+  }
   player.drawsUsed = 0;
   player.duelsUsed = 0;
   player.dueled = [];
@@ -936,7 +1011,7 @@ function startMainTurn(state: GameState): void {
   }
   if (eventActive(state, 'wenyi')) {
     player.hp -= 1;
-    log(state, `${player.name} 受【瘟疫】影响，失去 1 点血量（${Math.max(0, player.hp)}/${MAX_HP}）。`);
+    log(state, `${player.name} 受【瘟疫】影响，失去 1 点血量（${Math.max(0, player.hp)}/${player.maxHp}）。`);
     if (player.hp <= 0) {
       beginDying(state, player, '【瘟疫】', false);
       if (isDyingPending(state)) {
@@ -1026,6 +1101,10 @@ function advanceTurn(state: GameState): void {
 function enterDiscard(state: GameState): void {
   const player = playerAt(state, state.turn);
   if (!player) return;
+  if (eventActive(state, 'fengrao')) {
+    finishTurnEffects(state);
+    return;
+  }
   const need = needsDiscard(player);
   if (need <= 0) {
     finishTurnEffects(state);
@@ -1280,7 +1359,7 @@ function resolveEffect(state: GameState, res: Resolution): void {
   }
   if (card.id === 'zhiliao') {
     const healed = healHp(owner, 2);
-    log(state, `${owner.name} 使用【治疗药水】，回复 ${healed} 点血量（${owner.hp}/${MAX_HP}）。`);
+    log(state, `${owner.name} 使用【治疗药水】，回复 ${healed} 点血量（${owner.hp}/${owner.maxHp}）。`);
     finishResolution(state);
     return;
   }
@@ -1330,7 +1409,7 @@ function resolveEffect(state: GameState, res: Resolution): void {
     return;
   }
   if (card.id === 'qiaolezi') {
-    owner.hp = MAX_HP;
+    owner.hp = owner.maxHp;
     owner.satiety = MAX_SATIETY;
     owner.sweetCurse = true;
     log(state, `${owner.name} 吃下【巧乐兹】，血量与饱食度回满；回合结束时若仍有手牌将直接死亡。`);
@@ -1338,7 +1417,7 @@ function resolveEffect(state: GameState, res: Resolution): void {
     return;
   }
   if (card.id === 'shuimubing') {
-    owner.hp = MAX_HP;
+    owner.hp = owner.maxHp;
     owner.jelly = true;
     log(state, `${owner.name} 患上【水母病】：血量回满，本回合行动不受限制，回合结束时弃置所有手牌。`);
     finishResolution(state);
@@ -1507,6 +1586,7 @@ function duelDamageAmount(state: GameState, duel: Duel): number {
 
 function duelBlockReason(state: GameState, player: Player): string | null {
   if (eventActive(state, 'zhian')) return '【治安】期间不能进行拼点';
+  if (truceActive(state)) return '开局休战期间不能进行拼点';
   if (player.blackDomain) return '【黑域】期间不能发起拼点';
   return null;
 }
@@ -1981,9 +2061,9 @@ function applyMove(state: GameState, userId: string, move: Move): GameState {
   if (move.type === 'heal') {
     if (!canHealHp(state, actor)) throw new Error('CANNOT_HEAL');
     if (actor.satiety < 1) throw new Error('NO_SATIETY');
-    if (actor.hp >= MAX_HP) throw new Error('HP_FULL');
+    if (actor.hp >= actor.maxHp) throw new Error('HP_FULL');
     actor.satiety -= 1;
-    actor.hp = Math.min(MAX_HP, actor.hp + 1);
+    actor.hp = Math.min(actor.maxHp, actor.hp + 1);
     log(state, `${actor.name} 消耗 1 点饱食度，回复 1 点血量。`);
     setDeadline(state);
     return state;
@@ -2000,7 +2080,7 @@ function applyMove(state: GameState, userId: string, move: Move): GameState {
 
   if (move.type === 'draw') {
     if (actor.satiety < 1) throw new Error('NO_SATIETY');
-    if (actor.drawsUsed >= 2 && !actor.jelly) throw new Error('DRAW_LIMIT');
+    if (actor.drawsUsed >= 2 && !actor.jelly && !eventActive(state, 'fengrao')) throw new Error('DRAW_LIMIT');
     if (actor.noCraftNoSatDraw && !actor.jelly) throw new Error('BRAIN_EROSION');
     actor.satiety -= 1;
     actor.drawsUsed += 1;
@@ -2042,7 +2122,7 @@ function applyMove(state: GameState, userId: string, move: Move): GameState {
     if (!actor.frenzy && !actor.jelly && actor.duelsUsed >= 3) throw new Error('DUEL_LIMIT');
     if (!actor.frenzy && !actor.jelly && actor.dueled.includes(move.targetSeat)) throw new Error('TARGET_ALREADY_DUELED');
     const blocked = duelBlockReason(state, actor);
-    if (blocked) throw new Error('DUEL_BLOCKED');
+    if (blocked) throw new Error(truceActive(state) ? 'TRUCE_BLOCKED' : 'DUEL_BLOCKED');
     const target = playerAt(state, move.targetSeat);
     if (!target || !target.alive) throw new Error('TARGET_INVALID');
     if (target.seat === actor.seat) throw new Error('TARGET_INVALID');
@@ -2050,6 +2130,12 @@ function applyMove(state: GameState, userId: string, move: Move): GameState {
     const card = takeCard(actor, move.cardUid || '');
     if (!card) throw new Error('CARD_NOT_FOUND');
     if (card.id !== 'sha') throw new Error('NOT_SHA');
+    applyErosion(state, actor, '发起拼点');
+    if (!actor.alive || isDyingPending(state)) {
+      state.discard.push(card);
+      if (!actor.alive && state.phase !== 'over') advanceTurn(state);
+      return state;
+    }
     startDuel(state, actor, target, card);
     return state;
   }
@@ -2075,6 +2161,10 @@ function applyMove(state: GameState, userId: string, move: Move): GameState {
       actor.hand.push(card);
       throw new Error('PREDUEL_ONLY');
     }
+    if (truceActive(state) && (TARGET_OTHER.includes(id) || TARGET_ANY_ALIVE.includes(id))) {
+      actor.hand.push(card);
+      throw new Error('TRUCE_BLOCKED');
+    }
     if (id === 'gousheng' && actor.hand.filter((c) => c.id === 'gousheng').length >= 8) {
       actor.hand.push(card);
       throw new Error('TOKEN_LIMIT');
@@ -2083,7 +2173,7 @@ function applyMove(state: GameState, userId: string, move: Move): GameState {
       actor.hand.push(card);
       throw new Error('NEED_BASIC');
     }
-    if (id === 'zhiliao' && actor.hp >= MAX_HP) {
+    if (id === 'zhiliao' && actor.hp >= actor.maxHp) {
       actor.hand.push(card);
       throw new Error('HP_FULL');
     }
@@ -2099,6 +2189,12 @@ function applyMove(state: GameState, userId: string, move: Move): GameState {
       throw err;
     }
     state.discard.push(card);
+    applyErosion(state, actor, '打出功能牌');
+    if (!actor.alive) {
+      if (state.phase !== 'over') advanceTurn(state);
+      return state;
+    }
+    if (isDyingPending(state)) return state;
     startResolution(state, card, actor, target, 'function');
     return state;
   }
@@ -2749,6 +2845,7 @@ export interface PublicPlayer {
   name: string;
   seat: number;
   hp: number;
+  maxHp: number;
   satiety: number;
   handCount: number;
   alive: boolean;
@@ -2818,6 +2915,8 @@ export interface GameView {
   equipmentCount: number;
   discardCount: number;
   event: { id: string; name: string; expiresRound: number } | null;
+  events: Array<{ id: string; name: string; expiresRound: number; remaining: number }>;
+  truce: number;
   reveal: { seat: number; cards: PublicCard[] } | null;
   log: GameLog[];
   winnerId: string | null;
@@ -2930,9 +3029,18 @@ function publicPending(state: GameState, pending: Pending): PublicPending {
 }
 
 export function createGame(
-  members: Array<{ id: string; accountId: string; name: string }>
+  members: Array<{ id: string; accountId: string; name: string }>,
+  options?: { naturalEvents?: boolean; eventChance?: number; truce?: boolean; truceRounds?: number }
 ): GameState {
   if (members.length < 2 || members.length > 8) throw new Error('INVALID_PLAYER_COUNT');
+  const chance = Number(options && options.eventChance);
+  const truceRounds = Math.round(Number(options && options.truceRounds));
+  const settings = {
+    naturalEvents: !!(options && options.naturalEvents),
+    eventChance: Number.isFinite(chance) ? Math.min(1, Math.max(0, chance)) : DEFAULT_EVENT_CHANCE,
+    truce: !!(options && options.truce),
+    truceRounds: Number.isFinite(truceRounds) ? Math.min(9, Math.max(1, truceRounds)) : 1
+  };
   const state: GameState = {
     mode: 'function',
     players: members.map((m, index) => ({
@@ -2941,6 +3049,8 @@ export function createGame(
       name: m.name,
       seat: index,
       hp: MAX_HP,
+      maxHp: MAX_HP,
+      erosionLoss: 0,
       satiety: MAX_SATIETY,
       hand: [],
       alive: true,
@@ -2986,7 +3096,8 @@ export function createGame(
     reveal: null,
     preTurnSeats: null,
     extraSeats: null,
-    event: null,
+    events: [],
+    settings,
     deferredGuitar: null
   };
   for (const player of state.players) {
@@ -2994,11 +3105,31 @@ export function createGame(
     drawCards(state, player, 'function', 1);
   }
   log(state, `${members.length} 人融合杀开局：6 点血量、6 点饱食度、4 张基本牌与 1 张功能牌。`);
+  if (settings.truce) log(state, `开局休战：前 ${settings.truceRounds} 轮不能进行需要选定目标的行动。`);
+  if (settings.naturalEvents) {
+    log(state, `特殊事件自动生成已开启：第 3 轮起每回合有 ${Math.round(settings.eventChance * 100)}% 概率自然发生。`);
+  }
   beginTurn(state, 0);
   return state;
 }
 
+function ensureState(state: GameState): void {
+  const legacy = state as GameState & { event?: EventState | null };
+  if (!Array.isArray(state.events)) {
+    state.events = legacy.event ? [legacy.event] : [];
+    delete legacy.event;
+  }
+  if (!state.settings) state.settings = { naturalEvents: false, eventChance: DEFAULT_EVENT_CHANCE, truce: false, truceRounds: 1 };
+  if (typeof state.settings.truce !== 'boolean') state.settings.truce = false;
+  if (typeof state.settings.truceRounds !== 'number') state.settings.truceRounds = 1;
+  for (const p of state.players) {
+    if (typeof p.maxHp !== 'number') p.maxHp = MAX_HP;
+    if (typeof p.erosionLoss !== 'number') p.erosionLoss = 0;
+  }
+}
+
 export function applyGameMove(state: GameState, userId: string, move: Move): GameState {
+  ensureState(state);
   return applyMove(state, userId, move);
 }
 
@@ -3010,6 +3141,7 @@ export function toGameView(
   roomId: string,
   viewerId: string
 ): GameView {
+  ensureState(state);
   const viewer = playerById(state, viewerId);
   const canAct = !!viewer && viewer.alive && state.phase !== 'over' && (
     (!!state.pending && state.pending.player === viewer.seat) ||
@@ -3030,6 +3162,7 @@ export function toGameView(
       name: p.name,
       seat: p.seat,
       hp: p.hp,
+      maxHp: p.maxHp,
       satiety: p.satiety,
       handCount: p.hand.length,
       alive: p.alive,
@@ -3067,7 +3200,14 @@ export function toGameView(
     functionCount: state.functionDeck.length,
     equipmentCount: state.equipmentDeck.length,
     discardCount: state.discard.length,
-    event: state.event ? { id: state.event.id, name: state.event.name, expiresRound: state.event.expiresRound } : null,
+    event: state.events.length ? { id: state.events[0].id, name: state.events[0].name, expiresRound: state.events[0].expiresRound } : null,
+    events: state.events.map((e) => ({
+      id: e.id,
+      name: e.name,
+      expiresRound: e.expiresRound,
+      remaining: Math.max(0, e.expiresRound - state.round + 1)
+    })),
+    truce: truceRoundsLeft(state),
     reveal: state.reveal ? { seat: state.reveal.seat, cards: state.reveal.cards.map(publicCard) } : null,
     log: state.log.slice(-90),
     winnerId: state.winnerId
