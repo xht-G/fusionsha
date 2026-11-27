@@ -83,6 +83,10 @@
                 <span class="pile__label" id="functionLabel">功能 --</span>
               </div>
               <div class="pile">
+                <div class="pile__stack pile__stack--equipment"><span class="card-back card-back--equipment"></span></div>
+                <span class="pile__label" id="equipmentLabel">装备 --</span>
+              </div>
+              <div class="pile">
                 <div class="pile__discard" id="discardTop">
                   <span class="pile__empty">弃牌区</span>
                 </div>
@@ -114,7 +118,8 @@
           <span class="sat-label" id="satLabel">饱食 —</span>
           <button class="sat-btn sat-btn--heal" id="healBtn" type="button" disabled title="消耗 1 点饱食度，回复 1 点血量">回血<span class="sat-btn__cost">1 饱食</span></button>
           <button class="sat-btn" id="drawBtn" type="button" disabled>摸 2 张基本</button>
-          <button class="sat-btn" id="craftBtn" type="button" disabled title="弃置两张基本牌，消耗 1 点饱食度，摸一张功能牌">整备<span class="sat-btn__cost">2 基本</span></button>
+          <button class="sat-btn" id="craftBtn" type="button" disabled title="弃置两张同类牌，消耗 1 点饱食度，摸一张功能牌或装备牌">整备<span class="sat-btn__cost">2 同类</span></button>
+          <button class="sat-btn" id="equipBtn" type="button" disabled title="选中一张装备牌后穿戴">装备</button>
           <span class="sat-tip" id="actionHint"></span>
         </div>
         <div class="hand" id="hand" aria-label="你的手牌">
