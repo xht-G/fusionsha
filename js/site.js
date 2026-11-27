@@ -126,6 +126,46 @@
 
   initBoot();
 
+  var MC_SHAPES = {
+    heart: {
+      fill: [[1, 3, 0], [7, 9, 0], [0, 4, 1], [6, 10, 1], [0, 10, 2], [0, 10, 3], [1, 9, 4], [2, 8, 5], [3, 7, 6], [4, 6, 7], [5, 5, 8]]
+    },
+    drumstick: {
+      meat: [[5, 8, 0], [4, 9, 1], [3, 9, 2], [3, 8, 3], [4, 7, 4]],
+      bone: [[3, 5, 5], [2, 4, 6], [1, 3, 7], [0, 2, 8], [0, 1, 9]]
+    }
+  };
+
+  function pixelRects(spans, pad) {
+    pad = pad || 0;
+    return spans.map(function (s) {
+      return '<rect x="' + (s[0] - pad) + '" y="' + (s[2] - pad) + '" width="' +
+        (s[1] - s[0] + 1 + pad * 2) + '" height="' + (1 + pad * 2) + '"/>';
+    }).join('');
+  }
+
+  function mcIcon(kind, on) {
+    var shapes = MC_SHAPES[kind];
+    var body;
+    if (kind === 'heart') {
+      body = '<g class="mc-icon__line">' + pixelRects(shapes.fill, 1) + '</g>' +
+        '<g class="mc-icon__fill">' + pixelRects(shapes.fill, 0) + '</g>';
+    } else {
+      body = '<g class="mc-icon__line">' + pixelRects(shapes.meat, 1) + pixelRects(shapes.bone, 1) + '</g>' +
+        '<g class="mc-icon__bone">' + pixelRects(shapes.bone, 0) + '</g>' +
+        '<g class="mc-icon__meat">' + pixelRects(shapes.meat, 0) + '</g>';
+    }
+    return '<svg class="mc-icon mc-icon--' + kind + (on ? ' is-on' : ' is-off') +
+      '" viewBox="-1 -1 13 12" aria-hidden="true" shape-rendering="crispEdges">' + body + '</svg>';
+  }
+
+  function mcVitalGroup(kind, value, max, label) {
+    var icons = '';
+    for (var i = 0; i < max; i += 1) icons += mcIcon(kind, i < value);
+    return '<span class="vital vital--' + kind + '" role="img" aria-label="' + label + ' ' +
+      value + ' / ' + max + '" title="' + label + ' ' + value + ' / ' + max + '">' + icons + '</span>';
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initStats();
     initLobby();
@@ -137,6 +177,8 @@
     recordGame: recordGame,
     getNickname: getNickname,
     setNickname: setNickname,
-    toast: toast
+    toast: toast,
+    mcIcon: mcIcon,
+    mcVitalGroup: mcVitalGroup
   };
 })();

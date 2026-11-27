@@ -9,129 +9,165 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/online.css">
+  <link rel="stylesheet" href="css/battle.css">
 </head>
 <body class="online-page battle-page">
   <div class="boot" id="bootLoader" aria-hidden="true">
     <img class="boot__face" src="assets/loading.gif" alt="">
     <span class="boot__text">融合杀 · 正在入席</span>
   </div>
-  <header class="nav">
-    <div class="wrap nav__inner">
-      <a class="brand" href="online.html" aria-label="返回联机大厅">
+  <header class="battle-top">
+    <div class="battle-top__inner">
+      <a class="brand brand--slim" href="online.html" aria-label="返回联机大厅">
         <span class="brand__mark" aria-hidden="true">融</span>
         <span class="brand__text">
           <span class="brand__name">融合杀</span>
           <span class="brand__sub">联机对局</span>
         </span>
       </a>
-      <nav class="nav__links" aria-label="主导航">
-        <a class="nav__link" href="index.html">大厅</a>
-        <a class="nav__link" href="online.html">联机大厅</a>
-        <a class="nav__link" href="profile.html">个人主页</a>
-      </nav>
-      <div class="nav__right account-strip">
-        <a class="account-mini" href="profile.html" data-profile-link>
-          <span data-account-avatar></span>
-          <span class="account-mini__text">
-            <b data-account-name>玩家</b>
-            <small><span data-account-elo>1000</span> ELO</small>
-          </span>
-        </a>
+      <div class="battle-meta">
+        <span class="phase-pill" id="phasePill"><span class="phase-pill__dot"></span>准备中</span>
+        <span class="meta-chip" id="roundChip">第 1 轮</span>
+        <span class="meta-chip" id="aliveChip">存活 --</span>
+        <span class="meta-chip" id="deckChip">牌堆 --</span>
+        <span class="meta-chip" id="roomCode">#------</span>
+      </div>
+      <div class="battle-top__actions">
+        <a class="btn btn--ghost btn--sm" href="rules.html" target="_blank" rel="noopener">规则</a>
+        <a class="btn btn--ghost btn--sm" id="leaveBtn" href="online.html">离开</a>
       </div>
     </div>
   </header>
 
-  <main class="wrap ob-wrap">
-    <div class="ob-topbar">
-      <div class="ob-room">
-        <div class="ob-room__name" id="roomName">联机对局</div>
-        <div class="ob-room__code" id="roomCode">房间 #------</div>
+  <main class="battle-layout">
+    <section class="table-shell" aria-label="对局桌面">
+      <div class="table" id="table">
+        <div class="seat-strip" id="seatStrip" hidden></div>
+        <div class="seat seat--top" id="seat-top" hidden></div>
+        <div class="seat seat--left" id="seat-left" hidden></div>
+        <div class="seat seat--right" id="seat-right" hidden></div>
+        <div class="seat seat--self" id="seat-self" hidden></div>
+
+        <div class="board" id="board">
+          <div class="board__inner">
+            <span class="board__turn" id="boardTurn">正在读取对局…</span>
+            <span class="board__phase" id="boardPhase">联机对局</span>
+            <span class="board__hint" id="boardHint">拼点由先手打出，点数更大就能接下这一击</span>
+            <div class="board__duel" id="duelInfo" hidden>
+              <div class="duel-side">
+                <span class="duel-side__role">先手</span>
+                <strong id="duelLead">—</strong>
+              </div>
+              <div class="duel-mid">
+                <div class="duel-cards">
+                  <span class="duel-card" id="duelCard"></span>
+                  <span class="duel-arrow" id="duelArrow" hidden>›</span>
+                  <span class="duel-card duel-card--reply" id="duelReply" hidden></span>
+                </div>
+                <small id="duelDamage"></small>
+              </div>
+              <div class="duel-side">
+                <span class="duel-side__role">后手</span>
+                <strong id="duelFollow">—</strong>
+              </div>
+              <span class="duel-state" id="duelState"></span>
+            </div>
+            <div class="board__events" id="eventStrip" hidden></div>
+            <div class="board__events" id="revealInfo" hidden></div>
+            <div class="piles">
+              <div class="pile">
+                <div class="pile__stack pile__stack--basic"><span class="card-back card-back--basic"></span></div>
+                <span class="pile__label" id="basicLabel">基本 --</span>
+              </div>
+              <div class="pile">
+                <div class="pile__stack pile__stack--function"><span class="card-back card-back--function"></span></div>
+                <span class="pile__label" id="functionLabel">功能 --</span>
+              </div>
+              <div class="pile">
+                <div class="pile__stack pile__stack--equipment"><span class="card-back card-back--equipment"></span></div>
+                <span class="pile__label" id="equipmentLabel">装备 --</span>
+              </div>
+              <div class="pile">
+                <div class="pile__discard" id="discardTop">
+                  <span class="pile__empty">弃牌区</span>
+                </div>
+                <span class="pile__label" id="discardLabel">弃牌 --</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <span class="ob-round" id="roundInfo">第 1 轮</span>
-      <div class="ob-timer">
-        <div class="ob-timer__track"><i class="ob-timer__fill" id="timerFill"></i></div>
-        <span class="ob-timer__text" id="timerText">--</span>
+
+      <div class="hand-bar" id="handBar">
+        <div class="hand-bar__head">
+          <div class="hand-prompt" id="handPrompt">正在读取对局状态…</div>
+          <div class="hand-actions">
+            <button class="btn btn--accent btn--sm" id="endBtn" type="button" hidden>结束行动</button>
+          </div>
+        </div>
+        <div class="inline-actions" id="inlineActions" hidden>
+          <span class="inline-actions__label" id="inlineLabel">操作</span>
+          <button class="btn btn--accent btn--sm" id="playBtn" type="button" hidden>打出</button>
+          <button class="btn btn--accent btn--sm" id="discardBtn" type="button" hidden>弃牌</button>
+          <span class="pending-btns" id="pendingBtns"></span>
+        </div>
+        <div class="turn-timer" id="turnTimer" hidden>
+          <div class="turn-timer__track"><i id="timerFill"></i></div>
+          <span class="turn-timer__text" id="timerText">--</span>
+        </div>
+        <div class="sat-bar" aria-label="行动">
+          <span class="sat-label" id="satLabel">饱食 —</span>
+          <button class="sat-btn sat-btn--heal" id="healBtn" type="button" disabled title="消耗 1 点饱食度，回复 1 点血量">回血<span class="sat-btn__cost">1 饱食</span></button>
+          <button class="sat-btn" id="drawBtn" type="button" disabled>摸 2 张基本</button>
+          <button class="sat-btn" id="craftBtn" type="button" disabled title="弃置两张同类牌，消耗 1 点饱食度，摸一张功能牌或装备牌">整备<span class="sat-btn__cost">2 同类</span></button>
+          <button class="sat-btn" id="equipBtn" type="button" disabled title="选中一张装备牌后穿戴">装备</button>
+          <span class="sat-tip" id="actionHint"></span>
+        </div>
+        <div class="hand" id="hand" aria-label="你的手牌">
+          <div class="hand__empty">正在摸牌…</div>
+        </div>
+        <div class="hand-bar__foot">
+          <span id="handInfo">手牌 0</span>
+          <span class="hand-bar__keys">点牌选中，功能牌按提示选目标 · 15 秒未操作自动跳过</span>
+        </div>
       </div>
-      <a class="btn btn--ghost btn--sm" id="leaveBtn" href="online.html">离开</a>
-    </div>
+    </section>
 
-    <div class="ob-layout">
-      <section class="ob-stage">
-        <div class="ob-seats" id="seatGrid">
-          <div class="empty-box">正在入席…</div>
+    <aside class="battle-side" aria-label="战报与聊天">
+      <section class="log-panel">
+        <div class="log-panel__head">
+          <h2 class="log-panel__title">战报</h2>
+          <span class="tag tag--soft" id="logState">对局中</span>
         </div>
-
-        <div class="ob-board">
-          <div class="ob-board__duel" id="duelBoard">
-            <span class="ob-board__empty">当前没有进行中的拼点。</span>
-          </div>
-          <div class="ob-board__piles">
-            <div><b id="deckCount">--</b><span>牌堆</span></div>
-            <div><b id="discardCount">--</b><span>弃牌</span></div>
-          </div>
-        </div>
-
-        <div class="ob-prompt" id="prompt">正在读取对局状态…</div>
-
-        <div class="ob-log" id="gameLog"></div>
-
-        <div class="ob-handbar">
-          <div class="ob-handbar__head">
-            <span class="ob-handbar__title">我的手牌</span>
-            <span class="ob-handbar__hint" id="handHint">点选卡牌查看可用操作</span>
-          </div>
-          <div class="ob-hand" id="hand">
-            <div class="ob-hand__empty">正在摸牌…</div>
-          </div>
-          <div class="ob-actions" id="actions">
-            <button class="btn btn--ghost btn--sm" id="healBtn" type="button" hidden>回复 1 点血量</button>
-            <button class="btn btn--ghost btn--sm" id="drawBtn" type="button" hidden>摸 2 张牌</button>
-            <button class="btn btn--accent btn--sm" id="playBtn" type="button" hidden>打出</button>
-            <button class="btn btn--ink btn--sm" id="respondBtn" type="button" hidden>接牌</button>
-            <button class="btn btn--ghost btn--sm" id="declineBtn" type="button" hidden>放弃接牌</button>
-            <button class="btn btn--accent btn--sm" id="discardBtn" type="button" hidden>弃牌</button>
-            <span class="spacer"></span>
-            <button class="btn btn--ghost btn--sm" id="endBtn" type="button" hidden>结束行动</button>
-            <span class="ob-hint" id="actionHint"></span>
-          </div>
-        </div>
+        <ol class="log-list" id="logList"></ol>
+        <div class="log-panel__foot">联机对局 · 战绩会记录到个人主页</div>
       </section>
-
-      <aside class="ob-side">
-        <section class="panel chat-panel">
-          <div class="panel__head">
-            <h2 class="panel__title">对局聊天</h2>
-            <span class="tag tag--soft">仅本房可见</span>
-          </div>
-          <div class="chat-list" id="battleChat" aria-live="polite"></div>
-          <form class="chat-form" id="battleChatForm">
-            <input class="input" id="battleChatInput" type="text" maxlength="300" placeholder="边打边聊呀…" autocomplete="off">
-            <button class="btn btn--accent btn--sm" type="submit">发送</button>
-          </form>
-        </section>
-
-        <div class="ob-side__card">
-          <b>联机基础版</b><br>
-          6 血量 / 6 饱食，回合开始回 2 饱食并摸 2 张牌。<br>
-          【杀】发起拼点，【闪】或【防】点数更大即可抵消。<br>
-          每回合最多摸牌 2 次、出杀 3 次，对同一目标出杀 1 次。<br>
-          15 秒倒计时结束会自动跳过当前操作。
+      <section class="panel chat-panel battle-chat">
+        <div class="panel__head">
+          <h2 class="panel__title">对局聊天</h2>
+          <span class="tag tag--soft">仅本房可见</span>
         </div>
-      </aside>
-    </div>
+        <div class="chat-list" id="battleChat" aria-live="polite"></div>
+        <form class="chat-form" id="battleChatForm">
+          <input class="input" id="battleChatInput" type="text" maxlength="300" placeholder="边打边聊呀…" autocomplete="off">
+          <button class="btn btn--accent btn--sm" type="submit">发送</button>
+        </form>
+      </section>
+    </aside>
   </main>
 
-  <div class="ob-result" id="resultOverlay" hidden>
-    <div class="ob-result__card">
-      <img class="ob-result__face" src="assets/loading.gif" alt="">
-      <h2 class="ob-result__title" id="resultTitle">对局结束</h2>
-      <p class="ob-result__sub" id="resultSub">正在结算战绩…</p>
-      <div class="ob-result__stats">
-        <div><span>排名</span><b id="resultPlace">—</b></div>
-        <div><span>ELO 变化</span><b id="resultElo">—</b></div>
-        <div><span>人数</span><b id="resultPlayers">—</b></div>
+  <div class="overlay" id="resultOverlay" hidden>
+    <div class="result" id="resultCard">
+      <div class="result__seal" id="resultSeal">胜</div>
+      <span class="eyebrow">对局结束</span>
+      <h1 class="result__title" id="resultTitle">对局结束</h1>
+      <p class="result__sub" id="resultSub">正在结算战绩…</p>
+      <div class="result__stats ob-result__stats">
+        <div class="stat-lite"><b id="resultPlace">—</b><span>排名</span></div>
+        <div class="stat-lite"><b id="resultElo">—</b><span>ELO 变化</span></div>
+        <div class="stat-lite"><b id="resultPlayers">—</b><span>人数</span></div>
       </div>
-      <div class="ob-result__actions">
+      <div class="result__actions">
         <a class="btn btn--accent" id="resultRoom" href="online.html">回到房间</a>
         <a class="btn btn--ghost" href="online.html">返回大厅</a>
       </div>
