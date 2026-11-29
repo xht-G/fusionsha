@@ -16,7 +16,7 @@
       'Undertale': 'undertale',
       'Vocaloid': 'vocaloid',
       '三体': 'santi',
-      '特殊事件': 'event'
+      '基础事件-1': 'event'
     };
 
     var body = document.getElementById('ruleCards');

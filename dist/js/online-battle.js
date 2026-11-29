@@ -23,6 +23,7 @@
   var seatViews = [];
   var seatLayoutSig = '';
   var lastPendingSig = '';
+  var seenLogs = null;
 
   var TONES = ['red', 'blue', 'green', 'amber'];
 
@@ -52,6 +53,11 @@
   var TARGET_OTHER = ['guohe', 'shunshou', 'yanpai', 'dengdua', 'wugao', 'pinhaofan'];
   var TARGET_ANY = ['qinglvbinggun', 'shenqi', 'sixiang'];
   var SUIT_PAIRS = [['♠', '♥'], ['♠', '♦'], ['♣', '♥'], ['♣', '♦'], ['♥', '♦'], ['♦', '♠']];
+  var WEAPON_FX = [
+    '青钢剑', '寒冰剑', '左镰刀爪', '右镰刀爪', '突击盾', '诅咒之刃', '不死图腾', '重锤',
+    '失乐园', '笑靥', '魔弹', 'AWM', 'G18', '六套', '钢管', '提米盔甲', '次声波氢弹',
+    '水滴', '无名歌者的吉他', '狼牙棒'
+  ];
 
   var els = {
     table: document.getElementById('table'),
@@ -144,14 +150,14 @@
       NOT_RESPONDING: '现在没有需要接牌的拼点。',
       CARD_NOT_FOUND: '这张牌已经不在手里了，刷新一下试试。',
       WRONG_RESPONSE_CARD: '接牌只能用基本牌。',
-      POINT_TOO_LOW: '点数不够，接不下这一手。',
+      POINT_TOO_LOW: '点数不够（用【防】接【杀】可同点）。',
       FORCED_NO_RESPONSE: '受到【防暴盾牌】影响，无法再接牌。',
       CONTINUE_REQUIRED: '请先处理继续拼点的选择。',
       RETAKE_REQUIRED: '请先处理夺回先手的选择。',
       WRONG_RETAKE_CARD: '只能用点数更大的【闪】夺回先手。',
       NOT_DISCARD_PHASE: '现在不需要弃牌。',
-      NO_DISCARD_NEEDED: '手牌没有超过上限。',
-      WRONG_DISCARD_COUNT: '弃牌数量和需要弃掉的数量不一致。',
+      NO_DISCARD_NEEDED: '手牌权重没有超过上限。',
+      DISCARD_WEIGHT_TOO_HIGH: '还需继续弃牌，让手牌权重降到上限以内。',
       DISCARD_REQUIRED: '需要先完成弃牌。',
       CANNOT_DISCARD_TOKEN: '【狗剩】不能被弃置。',
       NO_SATIETY: '饱食度不够啦。',
@@ -194,6 +200,7 @@
       GUITAR_REQUIRED: '请先处理【无名歌者的吉他】。',
       GUITAR_SUM_LOW: '吉他需要弃置点数合计至少 16 的牌。',
       CARD_NOT_OPTION: '请选择提示里允许的牌。',
+      CONVERT_REQUIRED: '请先处理开始阶段的变牌。',
       POINT_REQUIRED: '请先声明一个 1–13 的点数。',
       PICK_REQUIRED: '请选择目标的一张手牌。',
       DENGDUA_REQUIRED: '请先处理登dua郎。',
@@ -278,6 +285,25 @@
     return !!functionTargetKind(id);
   }
 
+  function functionBlockReason(card) {
+    if (!card || card.type !== 'function') return '';
+    var mine = myPlayer();
+    if (card.id === 'wuxie') return '【无懈可击】只能在功能牌结算时打出';
+    if (card.id === 'tprot') return '【T公司协议】只能在其他玩家的行动阶段打出';
+    if (PRE_TURN_IDS.indexOf(card.id) >= 0) return '【' + card.name + '】只能在某名玩家的回合开始前打出';
+    if (['bingkai', 'dunpai', 'fanwuzi', 'lianlian'].indexOf(card.id) >= 0) {
+      return '【' + card.name + '】只能在拼点前打出';
+    }
+    if (card.id === 'gongzuotai' && !(view.you.hand || []).some(function (c) { return c.type === 'basic'; })) {
+      return '需要一张基本牌才能使用【工作台】';
+    }
+    if (card.id === 'gousheng' && (view.you.hand || []).filter(function (c) { return c.id === 'gousheng'; }).length >= 8) {
+      return '手牌中的【狗剩】已满 8 张，不能再打出';
+    }
+    if (card.id === 'zhiliao' && mine && mine.hp >= (mine.maxHp || 6)) return '血量已满，无需使用【治疗药水】';
+    return '';
+  }
+
   function truceLeft() {
     return view && view.truce > 0 ? view.truce : 0;
   }
@@ -324,6 +350,8 @@
   }
 
   function isMine(player) { return me && player.id === me.id; }
+
+  function spectating() { return !!(view && view.you && view.you.seat < 0); }
 
   function findCard(uid) {
     if (!view) return null;
@@ -386,19 +414,36 @@
     return !isMine(player);
   }
 
+  function isFangCard(card) {
+    if (card.id === 'fang') return true;
+    if (card.id !== 'shan') return false;
+    var me = playerBySeat(view.you.seat);
+    var lead = view.duel ? playerBySeat(view.duel.lead) : null;
+    var hasShield = !!me && [me.equipment, me.offhand].some(function (eq) {
+      return !!eq && eq.id === 'tujidun';
+    });
+    var blocked = !!lead && [lead.equipment, lead.offhand].some(function (eq) {
+      return !!eq && eq.id === 'qinggang';
+    });
+    return hasShield && !blocked;
+  }
+
   function cardUsable(card) {
     if (!view || !view.you.canAct || busy) return false;
     var p = view.pending;
     if (p) {
       if (p.type === 'respond') {
         if (p.forced || card.type !== 'basic') return false;
-        if (!p.noLimit && card.point <= (p.threshold || 0)) return false;
-        if (p.noFang && card.id === 'fang') return false;
+        if (!p.noLimit && card.point <= (p.threshold || 0)) {
+          if (!(p.fangEqual && card.point === (p.threshold || 0) && isFangCard(card))) return false;
+        }
+        if (p.noFang && isFangCard(card)) return false;
         if (p.noShan && card.id === 'shan') return false;
         if (p.noSha && card.id === 'sha') return false;
         return true;
       }
       if (p.type === 'continue') return card.id === 'sha' && card.point > (p.threshold || 0);
+      if (p.type === 'convert') return card.type === 'basic' && (p.options || []).indexOf(card.uid) >= 0;
       if (p.type === 'retake') {
         return card.id === 'shan' && !p.noShan && (p.noLimit || card.point > (p.threshold || 0));
       }
@@ -432,6 +477,7 @@
       if (p.type === 'gongzuotai') return '整备';
       if (p.type === 'dengdua') return '夺牌';
       if (p.type === 'discard') return card.id === 'gousheng' ? '' : '弃置';
+      if (p.type === 'convert') return (p.options || []).indexOf(card.uid) >= 0 ? '变牌' : '';
       if (p.type === 'weapon') return '支付';
       if (p.type === 'tax') return '弃置';
       if (p.type === 'guitar') return '弃置';
@@ -446,9 +492,36 @@
     return '';
   }
 
-  function discardNeed() {
+  function cardWeight(card) {
+    if (!card) return 0;
+    if (card.type === 'equipment') return 4;
+    if (card.type === 'function') return 2;
+    return 1;
+  }
+
+  function handWeight(hand) {
+    return (hand || []).reduce(function (sum, card) { return sum + cardWeight(card); }, 0);
+  }
+
+  function discardLimit() {
     if (!view || !view.pending || view.pending.type !== 'discard') return 0;
-    return view.pending.discardNeed || 0;
+    return view.pending.discardLimit || 0;
+  }
+
+  function selectedWeight() {
+    return selected.reduce(function (sum, uid) { return sum + cardWeight(findCard(uid)); }, 0);
+  }
+
+  function remainingWeight() {
+    if (!view) return 0;
+    return handWeight(view.you.hand) - selectedWeight();
+  }
+
+  function discardReady() {
+    if (!view || !view.pending || view.pending.type !== 'discard') return false;
+    var remaining = (view.you.hand || []).filter(function (card) { return selected.indexOf(card.uid) < 0; });
+    if (handWeight(remaining) <= discardLimit()) return true;
+    return !remaining.some(function (card) { return card.id !== 'gousheng'; });
   }
 
   function pruneSelection() {
@@ -463,7 +536,6 @@
         var card = findCard(uid);
         return card && card.id !== 'gousheng';
       });
-      if (selected.length > discardNeed()) selected = selected.slice(0, discardNeed());
     } else if (p && p.type === 'guitar') {
       selected = selected.filter(function (uid) {
         var card = findCard(uid);
@@ -558,6 +630,15 @@
     return '<div class="seat__statuses">' + chips + '</div>' + reveal;
   }
 
+  function seatHandBacks(count) {
+    if (!count) return '';
+    var shown = Math.min(count, 8);
+    var html = '';
+    for (var i = 0; i < shown; i += 1) html += '<i class="seat-mini-back"></i>';
+    if (count > shown) html += '<em class="seat-mini-more">+' + (count - shown) + '</em>';
+    return '<div class="seat__backs" aria-label="手牌 ' + count + ' 张">' + html + '</div>';
+  }
+
   function seatHtml(p, index) {
     var dead = !p.alive;
     var chosen = targetSeat === p.seat;
@@ -582,7 +663,10 @@
     var equipHtml = equips.length
       ? '<div class="seat__equip">' + equips.map(function (entry) {
         var def = cardDef(entry.card);
-        return '<span class="seat__equip-name"' + (def && def.effect ? ' title="' + esc(def.effect) + '"' : '') + '>' +
+        return '<span class="seat__equip-name" data-card-id="' + esc(entry.card.id) + '"' +
+          ' data-card-type="' + esc(entry.card.type) + '" data-card-suit="' + esc(entry.card.suit || '◇') + '"' +
+          ' data-card-rank="' + esc(entry.card.rankLabel || '') + '" data-card-name="' + esc(entry.card.name) + '"' +
+          (def && def.effect ? ' title="' + esc(def.effect) + '"' : '') + '>' +
           esc(entry.card.name) + '<i>' + entry.slot + '</i></span>';
       }).join('') + '</div>'
       : '';
@@ -597,6 +681,7 @@
           '<span class="seat__hand">手牌 ' + p.handCount + '</span>' +
           '<span class="seat__place">' + (dead ? '第 ' + (p.placement || '-') + ' 名' : '存活') + '</span>' +
         '</div>' +
+        (isMine(p) ? '' : seatHandBacks(p.handCount)) +
         '<div class="seat__vitals">' + vitals + '</div>' +
         equipHtml +
         seatStatusHtml(p) +
@@ -617,6 +702,7 @@
       item.el.classList.toggle('is-targetable', targetable);
       item.el.classList.toggle('is-chosen', chosen);
       item.el.classList.toggle('is-dead', !p.alive);
+      item.el.classList.toggle('is-dying', !!(view.pending && view.pending.type === 'dying' && view.pending.player === p.seat));
       if (targetable) {
         item.el.setAttribute('role', 'button');
         item.el.setAttribute('tabindex', '0');
@@ -646,6 +732,21 @@
     return '拼点中';
   }
 
+  function stampDuelCard(el, card) {
+    if (!el) return;
+    if (!card) {
+      ['data-card-id', 'data-card-type', 'data-card-suit', 'data-card-rank', 'data-card-name'].forEach(function (name) {
+        el.removeAttribute(name);
+      });
+      return;
+    }
+    el.setAttribute('data-card-id', card.id);
+    el.setAttribute('data-card-type', card.type);
+    el.setAttribute('data-card-suit', card.suit || '◇');
+    el.setAttribute('data-card-rank', card.rankLabel || '');
+    el.setAttribute('data-card-name', card.name);
+  }
+
   function renderBoard() {
     var mine = myPlayer();
     var alive = view.players.filter(function (p) { return p.alive; }).length;
@@ -667,7 +768,10 @@
     var events = view.events || (view.event ? [view.event] : []);
     var chips = events.map(function (e) {
       var remain = e.remaining != null ? e.remaining : Math.max(0, (e.expiresRound || 0) - view.round + 1);
-      return '<span class="event-chip event-chip--' + esc(e.id) + '" title="' + esc(EVENT_TEXT[e.id] || '') + '">' +
+      return '<span class="event-chip event-chip--' + esc(e.id) + '"' +
+        ' data-card-id="' + esc(e.id) + '" data-card-type="event" data-card-name="' + esc(e.name) + '"' +
+        ' data-card-effect="' + esc(EVENT_TEXT[e.id] || '') + '"' +
+        ' title="' + esc(EVENT_TEXT[e.id] || '') + '">' +
         '<b>' + esc(e.name) + '</b><i>余 ' + remain + ' 轮</i></span>';
     });
     if (truceLeft() > 0) {
@@ -676,7 +780,7 @@
     }
     if (chips.length) {
       els.eventStrip.hidden = false;
-      els.eventStrip.innerHTML = chips.join('');
+      els.eventStrip.innerHTML = '<span class="board__events-label">生效事件</span>' + chips.join('');
     } else {
       els.eventStrip.hidden = true;
       els.eventStrip.innerHTML = '';
@@ -699,11 +803,13 @@
       els.duelLead.textContent = leadPlayer ? leadPlayer.name : '—';
       els.duelFollow.textContent = followPlayer ? followPlayer.name : '—';
       els.duelCard.innerHTML = face(duel.attack);
+      stampDuelCard(els.duelCard, duel.attack);
       var weaponName = duel.weapon === 'zuolian' ? '左镰刀爪' : duel.weapon === 'youlian' ? '右镰刀爪' : '';
       els.duelState.textContent = pendingStatusText(view.pending) + (weaponName ? ' · ' + weaponName : '');
       if (duel.reply) {
         els.duelReply.hidden = false;
         els.duelReply.innerHTML = face(duel.reply);
+        stampDuelCard(els.duelReply, duel.reply);
         els.duelArrow.hidden = false;
         els.duelDamage.textContent = '已接牌';
       } else {
@@ -754,11 +860,15 @@
     if (p.type === 'extra') {
       return '是否打出【T公司协议】，在当前回合结束后获得一个额外回合？';
     }
+    if (p.type === 'convert') {
+      return '开始阶段：可将一张基本牌变成随机功能牌（免费，每回合限一次），也可以跳过。';
+    }
     if (p.type === 'respond') {
       if (p.forced) return '受【防暴盾牌】影响，你无法响应这次牌，继续即可。';
       var limitText = p.noLimit
         ? '【水滴】令你接牌无点数限制。'
-        : '接牌：打出点数大于 ' + (p.threshold || 0) + ' 的【杀】【闪】或【防】。';
+        : '接牌：打出点数大于 ' + (p.threshold || 0) + ' 的【杀】【闪】或【防】' +
+          (p.fangEqual ? '（用【防】接【杀】可同点）' : '') + '。';
       var banText = (p.noFang ? '【右镰刀爪】禁止以【防】响应。' : '') +
         (p.noShan ? '【突击盾】令你不能出【闪】。' : '') +
         (p.noSha ? '【魔弹】禁止以【杀】接【杀】。' : '');
@@ -790,7 +900,7 @@
       return '选择 ' + targetName + ' 的一张手牌或装备（只看得到类别）。';
     }
     if (p.type === 'gongzuotai') {
-      return '【工作台】：选择一张基本牌弃置，然后摸一张功能牌。';
+      return '【工作台】：选择一张基本牌弃置，然后摸一张装备牌。';
     }
     if (p.type === 'sixiang') {
       return '【思想钢印】：为 ' + targetName + ' 选择花色映射，前一种花色视为后一种，直到其回合结束。';
@@ -803,7 +913,8 @@
       return '你濒死了：消耗饱食度回血，或用【治疗药水】自救，也可以放弃。';
     }
     if (p.type === 'discard') {
-      return '手牌超过上限，请选择 ' + (p.discardNeed || 0) + ' 张牌弃置（【狗剩】不可弃置）。';
+      return '手牌权重 ' + handWeight(view.you.hand) + '，需弃至不超过 ' + discardLimit() +
+        '（基础 1 / 功能 2 / 装备 4；【狗剩】不可弃置）。';
     }
     return '请处理当前的响应。';
   }
@@ -857,7 +968,10 @@
       } else if (card && card.type === 'function') {
         var kind = functionTargetKind(card.id);
         var targetFn = targetSeat === null ? null : playerBySeat(targetSeat);
-        if (kind === 'self') {
+        var fnBlock = functionBlockReason(card);
+        if (fnBlock) {
+          text = '已选中【' + card.name + '】：' + fnBlock + '；但可以再选一张功能牌整备。';
+        } else if (kind === 'self') {
           text = '已选中【' + card.name + '】，点击【打出】直接结算。';
         } else if (targetFn) {
           text = '已选中【' + card.name + '】，目标 ' + targetFn.name + '，点击【打出】结算。';
@@ -867,10 +981,24 @@
         alert = true;
       } else {
         text = '你的行动阶段：可以回血、摸牌、整备、出杀、装备，或打出功能牌。';
+        var notes = [];
+        (view.events || []).forEach(function (e) {
+          if (e.id === 'zhian') notes.push('【治安】不能拼点');
+          else if (e.id === 'cibao') notes.push('【磁暴】装备与功能牌失效');
+          else if (e.id === 'fengrao') notes.push('【丰饶】无需弃牌');
+        });
+        if (truceLeft() > 0) notes.push('开局休战：不能选定他人');
+        var mineNow = myPlayer();
+        if (mineNow && mineNow.statuses) {
+          if (mineNow.statuses.indexOf('黑域') >= 0) notes.push('【黑域】不能发起拼点');
+          if (mineNow.statuses.indexOf('脑蚀') >= 0 && mineNow.statuses.indexOf('水母病') < 0) notes.push('【脑蚀】封锁整备与饱食度摸牌');
+          if (mineNow.statuses.indexOf('明牌') >= 0) notes.push('【视奸】手牌公开');
+        }
+        if (notes.length) text += ' 当前受：' + notes.join('；') + '。';
       }
     } else if (view.phase === 'discard') {
       alert = true;
-      text = '手牌超过上限，请选择 ' + discardNeed() + ' 张牌弃置。';
+      text = '手牌权重超出上限，请将手牌权重弃至不超过 ' + discardLimit() + '。';
     }
     els.prompt.textContent = text;
     els.handBar.classList.toggle('is-demand', alert);
@@ -885,19 +1013,38 @@
     els.logList.scrollTop = els.logList.scrollHeight;
   }
 
+  function handDisplayOrder(hand) {
+    var order = { basic: 0, function: 1, equipment: 2 };
+    return hand.slice().sort(function (a, b) {
+      return (order[a.type] == null ? 3 : order[a.type]) - (order[b.type] == null ? 3 : order[b.type]);
+    });
+  }
+
   function renderHand() {
+    if (spectating()) {
+      els.hand.innerHTML = '<div class="hand__empty">观战模式 · 手牌保持隐藏</div>';
+      els.handInfo.textContent = '观战中 · 对局状态每 1.5 秒同步一次';
+      return;
+    }
     var hand = view.you.hand || [];
     if (!hand.length) {
       els.hand.innerHTML = '<div class="hand__empty">手里暂时没有牌啦。</div>';
     } else {
-      els.hand.innerHTML = hand.map(function (card) {
+      els.hand.innerHTML = handDisplayOrder(hand).map(function (card) {
         var usable = cardUsable(card);
+        var craftSelectable = !view.pending && view.phase === 'play' &&
+          view.turn === view.you.seat && view.you.canAct &&
+          (card.type === 'basic' || card.type === 'function' || card.type === 'equipment');
+        var selectable = usable || craftSelectable;
         var isSelected = selected.indexOf(card.uid) >= 0;
         var tag = handTag(card);
         return '<button class="hand-card' + (isSelected ? ' is-selected' : '') +
-          (usable ? ' is-usable' : '') + '"' +
+          (selectable ? ' is-usable' : '') + (selectable ? '' : ' is-disabled') + '"' +
           ' type="button" data-uid="' + esc(card.uid) + '"' +
-          (usable ? '' : ' disabled') +
+          ' data-card-id="' + esc(card.id) + '" data-card-type="' + esc(card.type) + '"' +
+          ' data-card-suit="' + esc(card.suit || '◇') + '" data-card-rank="' + esc(card.rankLabel || '') + '"' +
+          ' data-card-name="' + esc(card.name) + '"' +
+          (selectable ? '' : ' aria-disabled="true"') +
           ' aria-pressed="' + (isSelected ? 'true' : 'false') + '"' +
           ' aria-label="' + esc(card.name + ' ' + card.suit + card.rankLabel + '，' + card.point + ' 点') + '">' +
           (tag ? '<span class="hand-card__tag">' + tag + '</span>' : '') +
@@ -908,14 +1055,14 @@
 
     var mine = myPlayer();
     var used = mine ? mine.duelsUsed : 0;
-    var info = '手牌 ' + hand.length + ' · 上限 6 · 本回合拼点 ' + used + '/3';
+    var info = '手牌 ' + hand.length + ' · 权重 ' + handWeight(hand) + ' · 本回合拼点 ' + used + '/3';
     if (mine && (mine.equipment || mine.offhand)) {
       var names = [];
       if (mine.equipment) names.push(mine.equipment.name);
       if (mine.offhand) names.push(mine.offhand.name);
       info += ' · 装备 ' + names.join('、');
     }
-    if (view.phase === 'discard') info += ' · 需弃置 ' + discardNeed() + ' 张';
+    if (view.phase === 'discard') info += ' · 需弃至权重 ' + discardLimit() + ' 以下';
     if (mine && mine.statuses && mine.statuses.length) info += ' · ' + mine.statuses.join('、');
     els.handInfo.textContent = info;
   }
@@ -1073,6 +1220,15 @@
       return;
     }
 
+    if (p.type === 'convert') {
+      addPendingBtn('变牌', 'accent', function () {
+        if (!card) return;
+        sendMove({ type: 'convert', cardUid: card.uid });
+      }, !card || !cardUsable(card), '先选中一张基本牌');
+      addPendingBtn('跳过', 'ghost', function () { sendMove({ type: 'convert' }); });
+      return;
+    }
+
     if (p.type === 'pickCard') {
       (p.slots || []).forEach(function (slot) {
         var label = slot.entry === 'equipment' ? '主装备'
@@ -1141,12 +1297,27 @@
     if (p.type === 'sixiang') return '思想钢印';
     if (p.type === 'dengdua') return '登dua郎';
     if (p.type === 'dying') return '濒死';
-    if (p.type === 'discard') return '弃牌 ' + selected.length + '/' + discardNeed();
+    if (p.type === 'discard') return '弃牌 权重 ' + remainingWeight() + '/' + discardLimit();
     return '操作';
   }
 
   function renderActions() {
     if (!view) return;
+    if (spectating()) {
+      els.end.hidden = true;
+      els.play.hidden = true;
+      els.discardBtn.hidden = true;
+      els.inlineActions.hidden = true;
+      els.pendingBtns.innerHTML = '';
+      els.satLabel.textContent = '观战中';
+      els.satLabel.classList.remove('is-low');
+      setDisabled(els.heal, true, '');
+      setDisabled(els.draw, true, '');
+      setDisabled(els.craft, true, '');
+      setDisabled(els.equip, true, '');
+      els.actionHint.textContent = '你正在观战，不能操作这局对局。';
+      return;
+    }
     var active = !!view.you.canAct && !busy;
     var p = pendingMine() ? view.pending : null;
     var turn = playTurn() && !busy;
@@ -1157,24 +1328,25 @@
 
     var showPlay = false;
     if (turn && selected.length === 1 && card && active) {
-      if (card.id === 'sha' || (card.type === 'function' && isPlayableFunction(card.id))) showPlay = true;
+      if (card.id === 'sha' || card.type === 'function') showPlay = true;
     }
     els.play.hidden = !showPlay;
     if (showPlay) {
+      var block = card.type === 'function' ? functionBlockReason(card) : '';
       var kind = card.id === 'sha' ? 'other' : functionTargetKind(card.id);
       var target = targetSeat === null ? null : playerBySeat(targetSeat);
-      var needTarget = kind !== 'self';
+      var needTarget = kind !== 'self' && kind !== '';
       els.play.textContent = card.id === 'sha'
         ? (target ? '对 ' + target.name + ' 出杀' : '出杀')
-        : (target ? '对 ' + target.name + ' 打出【' + card.name + '】' : '打出【' + card.name + '】');
-      setDisabled(els.play, needTarget && !target, needTarget ? '先点选一个目标' : '');
+        : (target && kind !== 'self' ? '对 ' + target.name + ' 打出【' + card.name + '】' : '打出【' + card.name + '】');
+      setDisabled(els.play, !!block || (needTarget && !target), block || (needTarget ? '先点选一个目标' : ''));
     }
 
     els.discardBtn.hidden = !(p && p.type === 'discard');
     if (p && p.type === 'discard') {
-      var need = discardNeed();
-      els.discardBtn.textContent = '弃牌 ' + selected.length + '/' + need;
-      setDisabled(els.discardBtn, selected.length !== need || busy, '需要正好选中 ' + need + ' 张牌');
+      els.discardBtn.textContent = '弃牌 权重 ' + remainingWeight() + '/' + discardLimit();
+      setDisabled(els.discardBtn, !discardReady() || busy,
+        '需将手牌权重弃至不超过 ' + discardLimit() + '（基础 1 / 功能 2 / 装备 4）');
     }
 
     els.inlineActions.hidden = !(p || showPlay);
@@ -1188,7 +1360,8 @@
       : '饱食 —';
     els.satLabel.classList.toggle('is-low', !!mine && mine.satiety <= 1);
 
-    var brain = !!(mine && mine.statuses && mine.statuses.indexOf('脑蚀') >= 0);
+    var brain = !!(mine && mine.statuses && mine.statuses.indexOf('脑蚀') >= 0 &&
+      mine.statuses.indexOf('水母病') < 0);
     var fengrao = (view.events || []).some(function (e) { return e.id === 'fengrao'; });
     if (turn) {
       var hpFull = mine ? mine.hp >= (mine.maxHp || 6) : false;
@@ -1230,7 +1403,7 @@
       return;
     }
     var remain = Math.max(0, deadline - Date.now());
-    var ratio = Math.min(1, remain / 15000);
+    var ratio = Math.min(1, remain / 25000);
     els.timerWrap.hidden = false;
     els.timerFill.style.width = (ratio * 100).toFixed(1) + '%';
     els.timerFill.className = ratio <= 0.2 ? 'is-danger' : ratio <= 0.45 ? 'is-warn' : '';
@@ -1238,6 +1411,7 @@
   }
 
   function renderRoomBar() {
+    els.chatForm.hidden = spectating();
     if (room) {
       els.roomCode.textContent = '#' + room.code;
       if (view && view.roomId) {
@@ -1311,24 +1485,114 @@
     window.setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1500);
   }
 
-  function seatFx(seat, text, heal) {
-    var sv = null;
+  function seatElOf(seat) {
     for (var i = 0; i < seatViews.length; i += 1) {
-      if (seatViews[i].player.seat === seat) { sv = seatViews[i]; break; }
+      if (seatViews[i].player.seat === seat) return seatViews[i].el;
     }
-    if (!sv || !sv.el) return;
+    return null;
+  }
+
+  function seatFx(seat, text, tone) {
+    var el = seatElOf(seat);
+    if (!el) return;
     var node = document.createElement('span');
-    node.className = 'seat__damage' + (heal ? ' seat__damage--heal' : '');
+    node.className = 'seat__damage' + (tone === 'heal' ? ' seat__damage--heal' : tone === 'dying' ? ' seat__damage--dying' : '');
     node.textContent = text;
-    sv.el.appendChild(node);
-    sv.el.classList.add(heal ? 'is-heal' : 'is-hit');
+    el.appendChild(node);
+    var anim = tone === 'heal' ? 'is-heal' : tone === 'dying' ? 'is-dying-hit' : 'is-hit';
+    el.classList.add(anim);
     window.setTimeout(function () {
-      if (sv.el) {
-        sv.el.classList.remove('is-hit');
-        sv.el.classList.remove('is-heal');
+      el.classList.remove('is-hit');
+      el.classList.remove('is-heal');
+      el.classList.remove('is-dying-hit');
+    }, tone === 'dying' ? 900 : 650);
+    window.setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1300);
+  }
+
+  function motionOff() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function flyCard(fromEl, label) {
+    if (!fromEl || !els.board || motionOff()) return;
+    if (!window.Element || !Element.prototype.animate) return;
+    var from = fromEl.getBoundingClientRect();
+    var to = els.board.getBoundingClientRect();
+    if (!from.width || !from.height || !to.width) return;
+    var node = document.createElement('div');
+    node.className = 'fx-fly-card';
+    node.textContent = label;
+    node.style.left = (from.left + from.width / 2) + 'px';
+    node.style.top = (from.top + from.height / 2) + 'px';
+    document.body.appendChild(node);
+    var dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+    var dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+    var anim = node.animate([
+      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+      { transform: 'translate(calc(-50% + ' + (dx * 0.55) + 'px), calc(-50% + ' + (dy * 0.55 - 22) + 'px)) scale(1.08)', opacity: 1, offset: 0.55 },
+      { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(0.45)', opacity: 0 }
+    ], { duration: 640, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
+    anim.onfinish = function () { if (node.parentNode) node.parentNode.removeChild(node); };
+  }
+
+  function freshLogs(next) {
+    var rows = (next && next.log) || [];
+    var fresh = [];
+    if (!seenLogs) {
+      seenLogs = [];
+      rows.forEach(function (row) { seenLogs.push(row.at + '|' + row.text); });
+      return fresh;
+    }
+    for (var i = rows.length - 1; i >= 0; i -= 1) {
+      var key = rows[i].at + '|' + rows[i].text;
+      if (seenLogs.indexOf(key) >= 0) break;
+      fresh.unshift(rows[i]);
+    }
+    for (var j = 0; j < fresh.length; j += 1) {
+      seenLogs.push(fresh[j].at + '|' + fresh[j].text);
+    }
+    if (seenLogs.length > 260) seenLogs = seenLogs.slice(-160);
+    return fresh;
+  }
+
+  function playLogFx(rows, next) {
+    var weaponHit = null;
+    var equipHit = null;
+    var playHit = null;
+    var flyLeft = 3;
+    rows.forEach(function (row) {
+      var text = row && row.text;
+      if (!text) return;
+      if (text.indexOf('装备抵挡了这次伤害') >= 0 && !equipHit) equipHit = '装备抵挡伤害';
+      var equip = text.match(/装备了【([^】]+)】/);
+      if (equip && !equipHit) equipHit = '装备 · ' + equip[1];
+      var act = text.match(/(?:发动|使用)【([^】]+)】/);
+      if (act && WEAPON_FX.indexOf(act[1]) >= 0 && !weaponHit) weaponHit = '武器 · ' + act[1];
+      var eqAct = text.match(/的【([^】]+)】(?:爆发|阻止|令|防止|免除|抵挡|弃置)/);
+      if (eqAct && WEAPON_FX.indexOf(eqAct[1]) >= 0 && !weaponHit) weaponHit = '武器 · ' + eqAct[1];
+      var play = text.match(/打出【([^】]+)】/);
+      if (play && flyLeft > 0) {
+        flyLeft -= 1;
+        var owner = null;
+        (next.players || []).some(function (p) {
+          if (p.name && text.indexOf(p.name) === 0) { owner = p; return true; }
+          return false;
+        });
+        var source = owner ? (isMine(owner) ? (els.handBar || els.hand) : seatElOf(owner.seat)) : els.board;
+        flyCard(source, play[1]);
+        if (owner && !isMine(owner)) {
+          var oel = seatElOf(owner.seat);
+          if (oel) {
+            oel.classList.add('is-cast');
+            window.setTimeout(function () { oel.classList.remove('is-cast'); }, 600);
+          }
+        }
+        if (!playHit) playHit = '打出 · ' + play[1];
       }
-    }, 650);
-    window.setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1200);
+    });
+    if (weaponHit) boardFx(weaponHit, 'weapon');
+    else if (equipHit) boardFx(equipHit, 'equip');
+    else if (playHit) boardFx(playHit, 'play');
   }
 
   function runFx(prev, next) {
@@ -1337,9 +1601,16 @@
     (next.players || []).forEach(function (p) {
       if (!(p.seat in prevHp)) return;
       var diff = p.hp - prevHp[p.seat];
-      if (diff < 0) seatFx(p.seat, String(diff), false);
-      else if (diff > 0) seatFx(p.seat, '+' + diff, true);
+      if (diff < 0) seatFx(p.seat, String(diff), 'hit');
+      else if (diff > 0) seatFx(p.seat, '+' + diff, 'heal');
     });
+    try { playLogFx(freshLogs(next), next); } catch (err) { /* 特效只是点缀 */ }
+    var wasDying = prev.pending && prev.pending.type === 'dying';
+    if (next.pending && next.pending.type === 'dying' && (!wasDying || prev.pending.player !== next.pending.player)) {
+      var dyingPlayer = playerBySeat(next.pending.player);
+      boardFx('濒死 · ' + (dyingPlayer ? dyingPlayer.name : '玩家'), 'dying');
+      seatFx(next.pending.player, '濒死', 'dying');
+    }
     var before = {};
     (prev.events || []).forEach(function (e) { before[e.id] = e; });
     var after = {};
@@ -1400,7 +1671,7 @@
   }
 
   async function sendMove(move) {
-    if (busy || !view) return;
+    if (busy || !view || spectating()) return;
     busy = true;
     renderActions();
     var res = await invokeApp({ action: 'move', gameId: gameId, move: move });
@@ -1421,7 +1692,7 @@
   }
 
   async function maybeTimeout() {
-    if (busy || !view || view.status !== 'active' || view.phase === 'over' || !view.deadline) return;
+    if (busy || spectating() || !view || view.status !== 'active' || view.phase === 'over' || !view.deadline) return;
     var deadline = Date.parse(view.deadline);
     if (!isFinite(deadline) || Date.now() < deadline + 400) return;
     if (Date.now() - lastTimeoutAt < 3000) return;
@@ -1431,6 +1702,11 @@
   }
 
   async function loadResult() {
+    if (spectating()) {
+      els.resultElo.textContent = '—';
+      els.resultSub.textContent = '你以观战身份查看了这局对局的结果。';
+      return;
+    }
     for (var i = 0; i < 6; i += 1) {
       resultTries = i;
       try {
@@ -1459,14 +1735,17 @@
 
     var mine = myPlayer();
     var place = mine && mine.placement;
-    var won = view.winnerId === me.id || place === 1;
+    var spec = spectating();
+    var won = !spec && (view.winnerId === me.id || place === 1);
 
     els.overlay.hidden = false;
     els.resultCard.classList.toggle('is-lose', !won);
-    els.resultSeal.textContent = won ? '胜' : '败';
-    els.resultTitle.textContent = won ? '拿下这局啦' : '这局结束啦';
-    els.resultSub.textContent = won ? '你是最后的存活者，漂亮的一局。' : '先休息一下，下局再赢回来。';
-    els.resultPlace.textContent = place ? (place === 1 ? '第 1 名' : '第 ' + place + ' 名') : '—';
+    els.resultSeal.textContent = spec ? '观' : (won ? '胜' : '败');
+    els.resultTitle.textContent = spec ? '这局对局已经结束' : (won ? '拿下这局啦' : '这局结束啦');
+    els.resultSub.textContent = spec
+      ? '你可以查看战报与结果，或回到房间再开一局。'
+      : (won ? '你是最后的存活者，漂亮的一局。' : '先休息一下，下局再赢回来。');
+    els.resultPlace.textContent = spec ? '观战' : (place ? (place === 1 ? '第 1 名' : '第 ' + place + ' 名') : '—');
     els.resultElo.textContent = '…';
     els.resultPlayers.textContent = String(view.players.length);
     if (view.roomId) els.resultRoom.href = 'room.html?id=' + encodeURIComponent(view.roomId);
@@ -1479,8 +1758,15 @@
   }
 
   function onSeatClick(seat) {
+    if (spectating()) return;
     var player = playerBySeat(seat);
-    if (!player || !canTargetSeat(player)) return;
+    if (!player) return;
+    if (!canTargetSeat(player)) {
+      if (eventOn('zhian')) toast('【治安】生效中，期间不能发起拼点');
+      else if (truceLeft() > 0) toast('开局休战：余 ' + truceLeft() + ' 轮，不能选定他人');
+      else if (player.statuses && player.statuses.indexOf('黑域') >= 0) toast(player.name + ' 处于【黑域】，不能成为拼点目标');
+      return;
+    }
     targetSeat = targetSeat === seat ? null : seat;
     render(true);
   }
@@ -1498,7 +1784,7 @@
     if (p && p.type === 'discard') {
       var index = selected.indexOf(uid);
       if (index >= 0) selected.splice(index, 1);
-      else if (selected.length < discardNeed()) selected.push(uid);
+      else if (card.id !== 'gousheng') selected.push(uid);
       render(true);
       return;
     }
@@ -1584,7 +1870,7 @@
       sendMove(move);
     });
     els.discardBtn.addEventListener('click', function () {
-      if (selected.length !== discardNeed()) { toast('弃牌数量不对，再确认一下'); return; }
+      if (!discardReady()) { toast('还需弃置更多权重（基础 1 / 功能 2 / 装备 4）'); return; }
       sendMove({ type: 'discard', cardUids: selected.slice() });
     });
 

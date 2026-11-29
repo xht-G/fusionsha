@@ -16,7 +16,7 @@
       'Undertale': 'undertale',
       'Vocaloid': 'vocaloid',
       '三体': 'santi',
-      '特殊事件': 'event'
+      '基础事件-1': 'event'
     };
 
     var cardHost = document.getElementById('cardCatalog');
@@ -86,7 +86,7 @@
       fillCount('type-' + type, data.cards.filter(function (c) { return c.type === type; }).length);
     });
     fillCount('set-all', data.cards.length);
-    ['基础', '三国杀', 'DeadCells', 'Minecraft', 'ProjectMoon', 'DeltaForce', 'Meme', 'Undertale', 'Vocaloid', '三体', '特殊事件'].forEach(function (set) {
+    ['基础', '三国杀', 'DeadCells', 'Minecraft', 'ProjectMoon', 'DeltaForce', 'Meme', 'Undertale', 'Vocaloid', '三体', '基础事件-1'].forEach(function (set) {
       fillCount('set-' + set, data.cards.filter(function (c) { return c.set === set; }).length);
     });
 

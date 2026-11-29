@@ -394,8 +394,9 @@
 }
 .board__duel { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding: 7px 10px; border: 1px solid #eceef2; border-radius: 12px; background: #fff; }
 .board__duel[hidden] { display: none; }
-.board__events { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.board__events { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
 .board__events[hidden] { display: none; }
+.board__events-label { color: #8a7a5e; font-size: 10px; letter-spacing: 0.08em; margin-right: 2px; }
 .event-chip {
   display: inline-flex;
   align-items: baseline;
@@ -642,7 +643,7 @@
 }
 .hand-card:first-child { margin-left: 0; }
 .hand-card .pcard { width: 100%; border-radius: 9px; }
-.hand-card:hover:not(:disabled) { z-index: 6; transform: translateY(-14px); }
+.hand-card:hover:not(:disabled):not(.is-disabled) { z-index: 6; transform: translateY(-14px); }
 .hand-card:focus-visible { z-index: 8; transform: translateY(-16px); }
 .hand-card.is-near--focus { z-index: 9; transform: translateY(-18px); }
 .hand-card.is-near--prev { margin-right: 12px; }
@@ -671,8 +672,8 @@
   transform: translateX(-50%);
 }
 .hand-card.is-usable .hand-card__tag { background: var(--accent); }
-.hand-card:disabled { cursor: not-allowed; opacity: .42; filter: saturate(.55); }
-.hand-card:disabled:hover { transform: none; }
+.hand-card:disabled, .hand-card.is-disabled { cursor: not-allowed; opacity: .42; filter: saturate(.55); }
+.hand-card:disabled:hover, .hand-card.is-disabled:hover { transform: none; }
 .hand-bar__foot {
   display: flex;
   align-items: center;
@@ -1297,4 +1298,33 @@
   .table.is-many { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(220px, 1fr) auto; }
   .table.is-many .seat--self { grid-area: 3 / 1 / 4 / 2; }
   .table.is-many .seat--mini { flex-basis: 156px; }
+}
+
+/* ---------- 对手手牌背面 ---------- */
+.seat__backs {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  margin: 4px 0 2px;
+  padding-left: 2px;
+}
+.seat-mini-back {
+  display: block;
+  width: 17px;
+  height: 24px;
+  margin-left: -8px;
+  border: 1px solid #9fc7e6;
+  border-radius: 3px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .45) 0 2px, transparent 2px 100%),
+    linear-gradient(180deg, #bfe0f6 0%, #8cc2e8 100%);
+  box-shadow: 0 1px 2px rgba(28, 86, 128, .18);
+}
+.seat-mini-back:first-child { margin-left: 0; }
+.seat-mini-more {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
 }

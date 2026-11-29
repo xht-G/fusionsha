@@ -58,9 +58,13 @@
       if (canJoin) {
         action = '<button class="btn btn--accent btn--sm" type="button" data-join="' + O.escapeHtml(room.code) + '">加入</button>';
       } else if (room.status === 'playing' && room.current_game_id) {
-        action = '<a class="btn btn--ghost btn--sm" href="room.html?id=' + encodeURIComponent(room.id) + '">查看</a>';
+        action = '<a class="btn btn--ghost btn--sm" href="online-battle.html?game=' +
+          encodeURIComponent(room.current_game_id) + '">观战</a>';
       } else if (room.status === 'finished') {
-        action = '<a class="btn btn--ghost btn--sm" href="room.html?id=' + encodeURIComponent(room.id) + '">回看</a>';
+        action = room.current_game_id
+          ? '<a class="btn btn--ghost btn--sm" href="online-battle.html?game=' +
+            encodeURIComponent(room.current_game_id) + '">回看</a>'
+          : '<a class="btn btn--ghost btn--sm" href="room.html?id=' + encodeURIComponent(room.id) + '">回看</a>';
       } else {
         action = '<span class="room-card__full">已满</span>';
       }

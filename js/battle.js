@@ -78,9 +78,6 @@
     pickConfirm: document.getElementById('pickConfirm'),
     pickCancel: document.getElementById('pickCancel'),
     inlineActions: document.getElementById('inlineActions'),
-    turnTimer: document.getElementById('turnTimer'),
-    turnTimerFill: document.getElementById('turnTimerFill'),
-    turnTimerText: document.getElementById('turnTimerText'),
     eventStrip: document.getElementById('eventStrip'),
     aiLoader: document.getElementById('aiLoader'),
     aiLoaderText: document.getElementById('aiLoaderText'),
@@ -89,8 +86,6 @@
     optTruce: document.getElementById('optTruce'),
     optTruceRounds: document.getElementById('optTruceRounds')
   };
-
-  var TURN_TIMER_MS = 15000;
 
   var state = {
     players: [],
@@ -112,6 +107,7 @@
     targetSet: new Set(),
     discardPick: new Set(),
     discardNeed: 0,
+    discardLimit: 0,
     discardResolve: null,
     craftOffer: null,
     functionPlay: null,
@@ -122,8 +118,6 @@
     kills: 0,
     duels: 0,
     hint: '',
-    timerDeadline: 0,
-    timerKey: '',
     aiActAt: 0,
     frenzyOwner: null,
     events: [],
@@ -478,7 +472,10 @@
     if (!els.eventStrip) return;
     var chips = state.events.map(function (e) {
       var meta = EVENT_META[e.id];
-      return '<span class="event-chip event-chip--' + e.id + '" title="' + esc(meta ? meta.effect : '') + '">' +
+      return '<span class="event-chip event-chip--' + e.id + '"' +
+        ' data-card-id="' + e.id + '" data-card-type="event" data-card-name="' + esc(e.name) + '"' +
+        ' data-card-effect="' + esc(meta ? meta.effect : '') + '"' +
+        ' title="' + esc(meta ? meta.effect : '') + '">' +
         '<b>' + esc(e.name) + '</b><i>余 ' + eventRemaining(e) + ' 轮</i></span>';
     });
     var truce = truceRoundsLeft();
@@ -487,7 +484,9 @@
         ' 轮无法进行需要选定目标的行动"><b>休战</b><i>余 ' + truce + ' 轮</i></span>');
     }
     els.eventStrip.hidden = !chips.length;
-    els.eventStrip.innerHTML = chips.join('');
+    els.eventStrip.innerHTML = chips.length
+      ? '<span class="board__events-label">生效事件</span>' + chips.join('')
+      : '';
   }
 
   /* ---------------- 花色映射 ---------------- */
@@ -677,9 +676,24 @@
     return player.hand.filter(function (card) { return card.type === type; }).length;
   }
 
+  function cardWeight(card) {
+    if (card.type === 'equipment') return 4;
+    if (card.type === 'function') return 2;
+    return 1;
+  }
+
+  function handWeight(hand) {
+    return hand.reduce(function (sum, card) { return sum + cardWeight(card); }, 0);
+  }
+
+  function discardWeightLimit(player) {
+    return Math.max(0, player.hp) + 6;
+  }
+
   function discardObligation(player) {
-    var discardable = player.hand.filter(function (card) { return card.id !== 'gousheng'; }).length;
-    return Math.max(0, Math.min(player.hand.length - D.handLimit, discardable));
+    var capacity = Math.max(0, handWeight(player.hand) - discardWeightLimit(player));
+    var disposable = handWeight(player.hand.filter(function (card) { return card.id !== 'gousheng'; }));
+    return Math.min(capacity, disposable);
   }
 
   function cardCountOf(player) {
@@ -768,6 +782,15 @@
     els.logState.textContent = state.over ? '已结束' : (p && p.isHuman ? '你的回合' : (p ? p.name + ' 行动' : '对局中'));
   }
 
+  function seatHandBacks(count) {
+    if (!count) return '';
+    var shown = Math.min(count, 8);
+    var html = '';
+    for (var i = 0; i < shown; i += 1) html += '<i class="seat-mini-back"></i>';
+    if (count > shown) html += '<em class="seat-mini-more">+' + (count - shown) + '</em>';
+    return '<div class="seat__backs" aria-label="手牌 ' + count + ' 张">' + html + '</div>';
+  }
+
   function renderSeats() {
     state.seatEls.forEach(function (seat, idx) {
       if (!seat) return;
@@ -819,7 +842,9 @@
       if (equipEntries.length) {
         equipHtml = '<div class="seat__equip">' +
           equipEntries.map(function (entry) {
-            return '<div class="seat__equip-item">' +
+            return '<div class="seat__equip-item" data-card-id="' + entry.card.id + '" data-card-type="' + entry.card.type + '"' +
+                ' data-card-suit="' + (entry.card.suit || '◇') + '" data-card-rank="' + (entry.card.rankLabel || '') + '"' +
+                ' data-card-name="' + esc(entry.card.name) + '">' +
               '<span class="seat__equip-name">' + esc(entry.card.name) +
                 (entry.slot === 'offhand' ? '<i>副手</i>' : '') + '</span>' +
               '<span class="seat__equip-fx">' + esc(entry.card.effect) + '</span>' +
@@ -845,6 +870,7 @@
             '<span class="seat__hand">手牌 ' + p.hand.length + '</span>' +
             '<span class="seat__place">' + (p.alive ? (p.hp <= 0 ? '濒死' : '存活') : '第 ' + p.rank + ' 名') + '</span>' +
           '</div>' +
+          (p.isHuman ? '' : seatHandBacks(p.hand.length)) +
           equipHtml +
           '<div class="seat__vitals">' + hpDots + '</div>' +
         '</div>' +
@@ -856,6 +882,20 @@
 
   function renderDuel() {
     if (!els.duelInfo) return;
+    function stampCard(el, card) {
+      if (!el) return;
+      if (!card) {
+        ['data-card-id', 'data-card-type', 'data-card-suit', 'data-card-rank', 'data-card-name'].forEach(function (name) {
+          el.removeAttribute(name);
+        });
+        return;
+      }
+      el.setAttribute('data-card-id', card.id);
+      el.setAttribute('data-card-type', card.type);
+      el.setAttribute('data-card-suit', card.suit || '◇');
+      el.setAttribute('data-card-rank', card.rankLabel || '');
+      el.setAttribute('data-card-name', card.name);
+    }
     var d = state.duel;
     if (!d) {
       els.duelInfo.hidden = true;
@@ -871,6 +911,7 @@
       if (els.duelCard.getAttribute('data-uid') !== attackUid) {
         els.duelCard.setAttribute('data-uid', attackUid);
         els.duelCard.innerHTML = D.cardFace(d.attack);
+        stampCard(els.duelCard, d.attack);
         els.duelCard.classList.remove('is-played');
         void els.duelCard.offsetWidth;
         els.duelCard.classList.add('is-played');
@@ -882,6 +923,7 @@
       if (els.duelReply.getAttribute('data-uid') !== replyUid) {
         els.duelReply.setAttribute('data-uid', replyUid);
         els.duelReply.innerHTML = d.reply ? D.cardFace(d.reply) : '';
+        stampCard(els.duelReply, d.reply);
         if (d.reply) {
           els.duelReply.classList.remove('is-played');
           void els.duelReply.offsetWidth;
@@ -969,11 +1011,34 @@
     return false;
   }
 
+  function responsePointAllows(player, card, threshold, noLimit, attack) {
+    if (noLimit || card.point > threshold) return true;
+    if (card.point < threshold) return false;
+    if (!isFangResponse(player, card)) return false;
+    var lead = state.duel ? state.players[state.duel.lead] : null;
+    return !!lead && !!attack && effIdOf(lead, attack) === 'sha';
+  }
+
+  function activeFunctionBlockReason(card) {
+    if (!card || card.type !== 'function') return '';
+    if (card.id === 'wuxie') return '【无懈可击】只能在功能牌结算时打出';
+    if (card.id === 'tprot') return '【T公司协议】只能在其他玩家的行动阶段打出';
+    if (isPreTurnCard(card)) return '【' + card.name + '】只能在某名玩家的回合开始前打出';
+    if (isPreDuelOnly(card)) return '【' + card.name + '】只能在拼点前打出';
+    if (card.id === 'gongzuotai' && handCountOfType(human(), 'basic') < 1) return '需要一张基本牌才能使用【工作台】';
+    if (card.id === 'gousheng' && human().hand.filter(function (c) { return c.id === 'gousheng'; }).length >= 8) {
+      return '手牌中的【狗剩】已满 8 张，不能再打出';
+    }
+    if (card.id === 'zhiliao' && human().hp >= human().maxHp) return '血量已满，无需使用【治疗药水】';
+    if (card.id === 'zhiliao' && !canHealHp(human())) return '【失乐园】令你无法以常规方式恢复血量';
+    return '';
+  }
+
   function handCardHint(card) {
     var me = human();
     if (state.mode === 'respond' && state.pending) {
       var threshold = state.pending.threshold || state.pending.attack.point;
-      if (!state.pending.noLimit && card.point <= threshold) return '';
+      if (!responsePointAllows(me, card, threshold, state.pending.noLimit, state.pending.attack)) return '';
       var cid = effIdOf(me, card);
       if (state.pending.noShaModan && cid === 'sha') return '';
       if (cid === 'sha') return '接杀 · 受1伤获先手';
@@ -1002,12 +1067,20 @@
       return duelStartHint(card, state.pending.role);
     }
     if (state.mode === 'play' || state.mode === 'target') {
-      if (card.id === 'sha') return '发起拼点';
-      if (card.type === 'equipment') return '装备';
+      if (card.id === 'sha') {
+        if (eventActive('zhian')) return '治安中';
+        if (truceRoundsLeft() > 0) return '休战中';
+        if (human().blackDomain) return '黑域中';
+        return '发起拼点';
+      }
+      if (card.type === 'equipment') return eventActive('cibao') ? '磁暴·失效' : '装备';
       if (card.type === 'function') {
+        if (activeFunctionBlockReason(card)) return card.id === 'wuxie' ? '待反制' : '不可打出';
+        if (eventActive('cibao')) return '磁暴·失效';
         if (isPreDuelOnly(card)) return '拼点前';
         if (card.id === 'magnum') return hasEquipped(human(), 'awm') ? '弃牌·拼点前' : '弃牌摸牌';
-        return card.id === 'wuxie' ? '待反制' : '使用';
+        if (targetActionBlocked() && functionTargetsFor(card, human()).length) return '休战中';
+        return '使用';
       }
     }
     return '';
@@ -1018,7 +1091,7 @@
     if (state.mode === 'respond' && state.pending) {
       if (card.type !== 'basic') return false;
       var threshold = state.pending.threshold || state.pending.attack.point;
-      if (!state.pending.noLimit && card.point <= threshold) return false;
+      if (!responsePointAllows(me, card, threshold, state.pending.noLimit, state.pending.attack)) return false;
       var cid = effIdOf(me, card);
       if (state.pending.noShaModan && cid === 'sha') return false;
       if (cid === 'fang' && state.pending.noFang) return false;
@@ -1060,6 +1133,13 @@
     return false;
   }
 
+  function handDisplayOrder(hand) {
+    var order = { basic: 0, function: 1, equipment: 2 };
+    return hand.slice().sort(function (a, b) {
+      return (order[a.type] == null ? 3 : order[a.type]) - (order[b.type] == null ? 3 : order[b.type]);
+    });
+  }
+
   function renderHand() {
     if (!state.started) {
       els.hand.innerHTML = '<div class="hand__empty">入座后手牌会出现在这里</div>';
@@ -1075,7 +1155,7 @@
         state.mode === 'retake' ? '没有点数更大的【闪】可以夺回先手' : '暂无手牌';
       els.hand.innerHTML = '<div class="hand__empty">' + emptyText + '</div>';
     } else {
-      els.hand.innerHTML = p.hand.map(function (card) {
+      els.hand.innerHTML = handDisplayOrder(p.hand).map(function (card) {
         var selected;
         var usable = handCardUsable(card);
         var hint = handCardHint(card);
@@ -1094,8 +1174,12 @@
         return '<button type="button" class="hand-card' +
           (selected ? ' is-selected' : '') +
           (usable || (state.mode === 'target' && card.id === 'sha') ? ' is-usable' : '') +
+          (disabled ? ' is-disabled' : '') +
           '" data-uid="' + card.uid + '"' +
-          (disabled ? ' disabled' : '') +
+          ' data-card-id="' + card.id + '" data-card-type="' + card.type + '"' +
+          ' data-card-suit="' + card.suit + '" data-card-rank="' + card.rankLabel + '"' +
+          ' data-card-name="' + esc(card.name) + '"' +
+          (disabled ? ' aria-disabled="true"' : '') +
           ' aria-pressed="' + (selected ? 'true' : 'false') + '"' +
           ' aria-label="' + esc(card.name + ' ' + card.rankLabel + '，' + card.point + ' 点') + '">' +
           (hint ? '<span class="hand-card__tag">' + hint + '</span>' : '') +
@@ -1106,9 +1190,9 @@
 
     var excess = discardObligation(p);
     var used = p.dueledTargets ? p.dueledTargets.size : 0;
-    els.handInfo.textContent = '手牌 ' + p.hand.length + ' · 上限 ' + D.handLimit +
+    els.handInfo.textContent = '手牌 ' + p.hand.length + ' · 权重 ' + handWeight(p.hand) + '/' + discardWeightLimit(p) +
       ' · 本回合拼点 ' + used + '/3' +
-      (excess > 0 ? ' · 需弃置 ' + excess + ' 张' : '');
+      (excess > 0 ? ' · 需弃至权重不超过 ' + discardWeightLimit(p) : '');
     els.handBar.classList.toggle('is-demand', state.mode === 'respond' || state.mode === 'retake' ||
       state.mode === 'continue' || state.mode === 'discard' || state.mode === 'nullify');
     renderPrompt();
@@ -1132,9 +1216,15 @@
       '<span>饱食 ' + p.satiety + '/' + p.maxSatiety + '</span>';
     els.satLabel.classList.toggle('is-low', p.satiety <= 1);
     els.healBtn.disabled = !active || p.satiety < 1 || p.hp >= p.maxHp || !canHealHp(p);
+    els.healBtn.title = !canHealHp(p) ? '【失乐园】令你无法以常规方式恢复血量'
+      : p.hp >= p.maxHp ? '血量已满' : p.satiety < 1 ? '饱食度不足' : '';
     var fengrao = !!eventActive('fengrao');
     els.drawBasicBtn.disabled = !active || p.satiety < 1 ||
       (!p.jelly && (p.noCraftNoSatDraw || (p.basicDrawsUsed >= 2 && !fengrao)));
+    els.drawBasicBtn.title = p.satiety < 1 ? '饱食度不足'
+      : (!p.jelly && p.noCraftNoSatDraw) ? '【脑蚀】封锁了本回合的饱食度摸牌'
+      : (!p.jelly && p.basicDrawsUsed >= 2 && !fengrao) ? '本回合已通过饱食度摸过两次基本牌'
+      : '';
     els.drawBasicBtn.textContent = '摸 2 张基本 · ' + p.basicDrawsUsed +
       (p.jelly || fengrao ? '/∞' : '/2');
   }
@@ -1171,152 +1261,52 @@
     host.innerHTML = html;
   }
 
-  /* ---------------- 行动倒计时 ---------------- */
+  /* ---------------- 单机不设行动倒计时 ---------------- */
 
-  function timerShouldRun() {
-    if (!state.started || state.over || state.craftOffer) return false;
-    var mode = state.mode;
-    if (['respond', 'retake', 'continue', 'nullify', 'extra', 'preTurn', 'duelStart', 'pick', 'dying'].indexOf(mode) >= 0) return true;
-    if (!isHumanTurn() || state.phase === 'end') return false;
-    return ['play', 'target', 'discard', 'functionTarget'].indexOf(mode) >= 0;
-  }
+  function touchTimer() {}
+  function syncTimer() {}
 
-  function timerKeyNow() {
-    return state.mode + '|' + state.phase + '|' + (state.pending ? state.pending.type : '') +
-      '|' + (state.pick ? '1' : '0') + '|' + (state.dyingResolve ? '1' : '0') +
-      '|' + (state.discardNeed || 0);
-  }
-
-  function touchTimer() {
-    if (!timerShouldRun()) {
-      state.timerDeadline = 0;
-      renderTimer();
-      return;
-    }
-    state.timerDeadline = Date.now() + TURN_TIMER_MS;
-    state.timerKey = timerKeyNow();
-    renderTimer();
-  }
-
-  function syncTimer() {
-    if (!timerShouldRun()) {
-      state.timerDeadline = 0;
-      state.timerKey = '';
-      renderTimer();
-      return;
-    }
-    var key = timerKeyNow();
-    if (key !== state.timerKey) {
-      state.timerDeadline = Date.now() + TURN_TIMER_MS;
-      state.timerKey = key;
-    }
-    renderTimer();
-  }
-
-  function renderTimer() {
-    if (!els.turnTimer) return;
-    var active = timerShouldRun() && state.timerDeadline > 0;
-    els.turnTimer.hidden = !active;
-    if (!active) return;
-    var left = Math.max(0, state.timerDeadline - Date.now());
-    if (els.turnTimerFill) els.turnTimerFill.style.width = (left / TURN_TIMER_MS) * 100 + '%';
-    if (els.turnTimerText) els.turnTimerText.textContent = Math.ceil(left / 1000) + 's';
-    if (left <= 0) expireTimer();
-  }
-
-  function expireTimer() {
-    if (!timerShouldRun()) {
-      state.timerDeadline = 0;
-      renderTimer();
-      return;
-    }
-    state.timerDeadline = 0;
-    var mode = state.mode;
-    if (mode === 'play') {
-      SG.toast('行动超时，自动结束行动阶段');
-      endHumanPlay();
-    } else if (mode === 'target' || mode === 'functionTarget') {
-      clearSelection();
-    } else if (mode === 'respond') {
-      declineDuelResponse();
-    } else if (mode === 'retake') {
-      declineRetake();
-    } else if (mode === 'continue') {
-      declineContinue();
-    } else if (mode === 'discard') {
-      autoDiscard();
-    } else if (mode === 'nullify') {
-      declineNullify();
-    } else if (mode === 'extra') {
-      declineExtraTurn();
-    } else if (mode === 'preTurn') {
-      declinePreTurn();
-    } else if (mode === 'duelStart') {
-      declineDuelStart();
-    } else if (mode === 'pick') {
-      autoPick();
-    } else if (mode === 'dying') {
-      autoDying();
-    }
-    renderTimer();
-  }
-
-  function autoDiscard() {
-    if (!state.discardResolve || !state.discardNeed) return;
-    var picks = human().hand.filter(function (card) { return card.id !== 'gousheng'; })
-      .sort(function (a, b) { return a.point - b.point; })
-      .slice(0, state.discardNeed);
-    state.discardPick = new Set(picks.map(function (card) { return card.uid; }));
-    addLog('弃牌超时，自动弃置 ' + picks.length + ' 张手牌。', 'system');
-    renderHand();
-    confirmDiscard();
-  }
-
-  function autoPick() {
-    var pick = state.pick;
-    if (!pick) return;
-    if (pick.cancelable) {
-      cancelPick();
-      return;
-    }
-    pick.selected = new Set(pick.entries.slice(0, pick.need).map(function (entry) { return entry.card.uid; }));
-    addLog('选择超时，自动取牌。', 'system');
-    confirmPick();
-  }
-
-  function autoDying() {
-    if (!state.dyingResolve) return;
-    var p = human();
-    while (state.dyingResolve && p.hp <= 0 && p.hand.some(function (c) { return c.id === 'zhiliao'; })) {
-      humanDyingPotion();
-    }
-    while (state.dyingResolve && p.satiety > 0 && p.hp <= 0) humanDyingHeal();
-    if (state.dyingResolve) humanDyingGiveUp();
+  function activePlayEffectNotes() {
+    var me = human();
+    var notes = [];
+    if (eventActive('zhian')) notes.push('【治安】期间不能拼点');
+    if (eventActive('cibao')) notes.push('【磁暴】使装备与功能牌失效');
+    if (truceRoundsLeft() > 0) notes.push('开局休战：不能进行需要选定目标的行动');
+    if (me && me.blackDomain) notes.push('【黑域】生效中，不能发起拼点');
+    if (me && me.noCraftNoSatDraw && !me.jelly) notes.push('【脑蚀】封锁整备与饱食度摸牌');
+    if (me && !canHealHp(me)) notes.push('【失乐园】令你无法以常规方式回血');
+    return notes.length ? '当前受：' + notes.join('；') + '。' : '';
   }
 
   function defaultPlayHint() {
     var p = human();
     var hasSha = p && p.hand.some(function (c) { return c.id === 'sha'; });
-    return hasSha
+    var base = hasSha
       ? '你的行动阶段：点牌选中，【杀】再点对手拼点；选两张同类牌可整备，饱食度可回血。'
       : '你的行动阶段：可选中功能牌、装备牌使用；选两张同类牌可整备，饱食度可回血。';
+    var notes = activePlayEffectNotes();
+    return notes ? base + ' ' + notes : base;
   }
 
   function playSelectionHint(card, count) {
     if (count >= 2) return '已选两张同类牌，正在确认整备。';
-    if (card.type === 'equipment') return '已选' + cardLabel(card) + '，点「装备」穿戴，或取消选择。';
+    if (card.type === 'equipment') {
+      return '已选' + cardLabel(card) + '，点「装备」穿戴，或取消选择。' +
+        (eventActive('cibao') ? '【磁暴】生效中，装备暂时失效。' : '');
+    }
     if (card.type === 'function') {
+      var block = activeFunctionBlockReason(card);
+      if (block) return '已选' + cardLabel(card) + '：' + block + '；但可以再选一张功能牌整备。';
       if (isPreDuelOnly(card)) {
         return '已选' + cardLabel(card) + '：只能在拼点前打出，再选一张功能牌可整备。';
       }
       if (card.id === 'magnum') {
         return hasEquipped(human(), 'awm')
-          ? '已选' + cardLabel(card) + '：点「使用」弃置并摸一张功能牌；装备【AWM】时也可在拼点前打出。'
-          : '已选' + cardLabel(card) + '：点「使用」弃置并摸一张功能牌，再选一张功能牌可整备。';
+          ? '已选' + cardLabel(card) + '：点「打出」弃置并摸一张功能牌；装备【AWM】时也可在拼点前打出。'
+          : '已选' + cardLabel(card) + '：点「打出」弃置并摸一张功能牌，再选一张功能牌可整备。';
       }
-      return card.id === 'wuxie'
-        ? '【无懈可击】只能在结算时打出；再选一张功能牌可整备。'
-        : '已选' + cardLabel(card) + '，点「使用」结算；再选一张功能牌可整备。';
+      return '已选' + cardLabel(card) + '，点「打出」结算；再选一张功能牌可整备。' +
+        (eventActive('cibao') ? '【磁暴】生效中，这张功能牌打出后效果失效。' : '');
     }
     if (card.id === 'sha') {
       var block = duelBlockReason(human());
@@ -1342,7 +1332,7 @@
             '。' + (hasAnswer
               ? (state.pending && state.pending.noLimit
                 ? '【水滴】令你接牌无点数限制，可打出任意基本牌，或选择不接。'
-                : '接牌点数必须严格大于 ' + needPoint + '，或选择不接。')
+                : '接牌点数必须大于 ' + needPoint + '（用【防】接【杀】可同点），或选择不接。')
               : '你手中没有可用的牌接牌，只能选择不接。') +
             (state.pending && state.pending.noFang ? '【右镰刀爪】禁止以【防】响应。' : '') +
             (state.pending && state.pending.noShan ? '【突击盾】生效，不能出【闪】。' : '') +
@@ -1360,7 +1350,7 @@
         text = '拼点暂歇，你可打出点数大于 ' + (state.pending ? state.pending.threshold : '上一张') +
           ' 的【杀】继续，或结束本次拼点。';
       } else if (state.mode === 'discard') {
-        text = '手牌超出上限，请弃置 ' + state.discardNeed + ' 张手牌。';
+        text = '弃牌阶段：手牌权重超出 ' + state.discardLimit + '，请将权重和弃至不超过该值。';
       } else if (state.mode === 'target') {
         var targetCard = selectedCard();
         text = '已选' + (targetCard ? cardLabel(targetCard) : '【杀】') + '，点击一名本回合尚未拼点的对手发起拼点。';
@@ -1447,16 +1437,21 @@
       if (sel.type === 'equipment') {
         showConfirm = true;
         playConfirmText = '装备';
-      } else if (sel.type === 'function' && sel.id !== 'wuxie') {
+      } else if (sel.type === 'function') {
         showConfirm = true;
-        playConfirmText = '使用';
+        playConfirmText = '打出';
       }
     }
     els.confirmBtn.hidden = !showConfirm;
 
     if (discardMode) {
-      els.confirmBtn.textContent = '确认弃置 (' + state.discardPick.size + '/' + state.discardNeed + ')';
-      els.confirmBtn.disabled = state.discardPick.size !== state.discardNeed;
+      var keep = human().hand.filter(function (card) {
+        return !state.discardPick.has(card.uid);
+      });
+      var keepWeight = handWeight(keep);
+      var keepDisposable = keep.some(function (card) { return card.id !== 'gousheng'; });
+      els.confirmBtn.textContent = '确认弃置（余 ' + keepWeight + '/' + state.discardLimit + '）';
+      els.confirmBtn.disabled = keepWeight > state.discardLimit && keepDisposable;
     } else if (nullifyMode) {
       els.confirmBtn.textContent = '打出【无懈可击】';
       els.confirmBtn.disabled = !sel || sel.id !== 'wuxie';
@@ -1474,7 +1469,8 @@
     } else if (respondMode) {
       els.confirmBtn.textContent = '接牌';
       els.confirmBtn.disabled = !sel || !state.pending ||
-        sel.point <= (state.pending.threshold || state.pending.attack.point) ||
+        !responsePointAllows(human(), sel, state.pending.threshold || state.pending.attack.point,
+          state.pending.noLimit, state.pending.attack) ||
         (state.pending.noFang && sel.id === 'fang') ||
         (state.pending.noShan && sel.id === 'shan') ||
         (state.pending.noShaModan && sel.id === 'sha');
@@ -1487,7 +1483,9 @@
         (state.pending && state.pending.threshold && sel.point <= state.pending.threshold);
     } else if (canPlayPick) {
       els.confirmBtn.textContent = playConfirmText;
-      els.confirmBtn.disabled = false;
+      var playBlock = sel && sel.type === 'function' ? activeFunctionBlockReason(sel) : '';
+      els.confirmBtn.disabled = !!playBlock;
+      els.confirmBtn.title = playBlock || '';
     }
   }
 
@@ -1725,6 +1723,7 @@
     state.targetSet = new Set();
     state.discardPick = new Set();
     state.discardNeed = 0;
+    state.discardLimit = 0;
     state.discardResolve = null;
     state.pending = null;
     state.duel = null;
@@ -1983,13 +1982,7 @@
     await wait(p.isHuman ? 400 : 650);
     if (state.over) return;
 
-    state.phase = 'draw';
-    setHint(p.name + ' 开始阶段：摸两张基本牌…');
-    renderAll();
-    var drawnBasic = drawCards(p, 'basic', 2);
-    addLog('<b>' + esc(p.name) + '</b> 摸了 ' + drawnBasic + ' 张基本牌', 'draw');
-    renderAll();
-    await wait(p.isHuman ? 340 : 560);
+    await offerConvert(p);
     if (state.over) return;
 
     if (p.skipNextPlay) {
@@ -2464,24 +2457,34 @@
     p.noCraftNoSatDraw = false;
     p.revealHandTurn = false;
 
+    var limit = discardWeightLimit(p);
     var excess = eventActive('fengrao') ? 0 : discardObligation(p);
     if (excess > 0) {
       if (p.isHuman) {
         state.discardPick = new Set();
-        state.discardNeed = excess;
+        state.discardNeed = 0;
+        state.discardLimit = limit;
         state.mode = 'discard';
-        setHint('弃牌阶段：手牌上限 ' + D.handLimit + ' 张，请弃置 ' + excess + ' 张手牌。');
+        setHint('弃牌阶段：手牌权重 ' + handWeight(p.hand) + '，需弃至不超过 ' + limit +
+          '（基础 1 / 功能 2 / 装备 4）。');
         renderAll();
         await new Promise(function (resolve) { state.discardResolve = resolve; });
         if (state.over) return;
       } else {
-        var picks = shuffle(p.hand.filter(function (card) { return card.id !== 'gousheng'; }))
-          .slice(0, excess);
-        picks.forEach(function (card) {
+        var picks = [];
+        var weight = handWeight(p.hand);
+        var pool = p.hand.filter(function (card) { return card.id !== 'gousheng'; })
+          .sort(function (a, b) {
+            return cardWeight(b) - cardWeight(a) || (a.point || 0) - (b.point || 0);
+          });
+        while (weight > limit && pool.length) {
+          var card = pool.shift();
           removeCard(p, card);
           state.discard.push(card);
-        });
-        addLog('<b>' + esc(p.name) + '</b> 弃置了 ' + picks.length + ' 张手牌', 'system');
+          picks.push(card);
+          weight -= cardWeight(card);
+        }
+        addLog('<b>' + esc(p.name) + '</b> 弃置了 ' + picks.length + ' 张手牌，权重降至 ' + weight + '/' + limit + '。', 'system');
         setHint(p.name + ' 正在弃牌…');
         renderAll();
         await wait(300);
@@ -3210,6 +3213,7 @@
         minSum: options.minSum || 0,
         resolve: resolve,
         cancelable: !!options.cancelable,
+        cancelText: options.cancelText || '取消',
         revealHand: !!options.revealHand,
         title: options.title || '选择一张牌',
         sub: options.sub || '',
@@ -3255,13 +3259,17 @@
       ? (pick.selected.size < 1 || sum < pick.minSum)
       : (pick.need === 0 ? false : pick.selected.size !== pick.need);
     els.pickCancel.hidden = !pick.cancelable;
+    els.pickCancel.textContent = pick.cancelText || '取消';
     els.pickCards.innerHTML = pick.entries.map(function (entry) {
       var card = entry.card;
       var selected = pick.selected.has(card.uid);
       var face = (entry.equipment || pick.revealHand) ? D.cardFace(card) : D.cardBack(card.type);
       return '<button type="button" class="pick-card' + (selected ? ' is-selected' : '') +
         (pick.need === 0 && !pick.anyCount ? ' is-static' : '') +
-        '" data-uid="' + card.uid + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+        '" data-uid="' + card.uid + '" aria-pressed="' + (selected ? 'true' : 'false') + '"' +
+        ' data-card-id="' + card.id + '" data-card-type="' + card.type + '"' +
+        ' data-card-suit="' + (card.suit || '◇') + '" data-card-rank="' + (card.rankLabel || '') + '"' +
+        ' data-card-name="' + esc(card.name) + '">' +
         face +
         '<span class="pick-card__label">' +
           (entry.label || ((entry.equipment ? '装备 · ' : '手牌 · ') + D.TYPE_LABEL[card.type])) +
@@ -3318,6 +3326,59 @@
   function cancelPick() {
     if (!state.pick || !state.pick.cancelable) return;
     closePick(null);
+  }
+
+  async function offerConvert(p) {
+    if (state.over || !deckAvailable('function')) return false;
+    var basics = p.hand.filter(function (c) {
+      return c.type === 'basic' && c.id !== 'gousheng';
+    });
+    if (!basics.length) return false;
+
+    if (p.isHuman) {
+      setHint('开始阶段：可将一张基本牌变成随机功能牌（免费，每回合限一次）。');
+      renderAll();
+      var picked = await openPick(p, 1, {
+        entries: basics.map(function (card) { return { card: card, equipment: false }; }),
+        cancelable: true,
+        cancelText: '跳过',
+        title: '变牌 · 基本牌 → 功能牌',
+        sub: '免费，每回合限一次。弃置一张基本牌，随机获得一张功能牌；不想变可以跳过。',
+        eyebrow: '回合开始'
+      });
+      if (state.over) return false;
+      if (!picked || !picked.length) {
+        setHint('你跳过了本次变牌。');
+        return false;
+      }
+      var chosen = picked[0].card;
+      removeCard(p, chosen);
+      state.discard.push(chosen);
+      var drawn = drawCards(p, 'function', 1);
+      addLog('<b>你</b> 将' + cardLabel(chosen) + '变成了' +
+        (drawn ? '一张功能牌' : '一张功能牌（牌堆已空）') + '。', 'play');
+      setHint(drawn ? '变牌完成：获得一张随机功能牌。' : '功能牌堆已空，变牌没有获得牌。');
+      renderAll();
+      await wait(360);
+      return true;
+    }
+
+    var surplus = basics.length >= 3 || (basics.length >= 2 && Math.random() < 0.35);
+    if (!surplus) return false;
+    var fodder = basics.slice().sort(function (a, b) { return a.point - b.point; })[0];
+    removeCard(p, fodder);
+    state.discard.push(fodder);
+    var gained = drawCards(p, 'function', 1);
+    if (gained) {
+      addLog('<b>' + esc(p.name) + '</b> 在开始阶段将' + cardLabel(fodder) + '变成了一张功能牌。', 'play');
+      showBoardFx(esc(p.name) + ' 变牌', 'play');
+      renderAll();
+      await wait(520);
+    } else {
+      p.hand.push(fodder);
+      state.discard.pop();
+    }
+    return !!gained;
   }
 
   async function askHanbing(source, target, amount) {
@@ -4021,7 +4082,7 @@
     var noLimit = equipmentActive(player, lead, 'shuidi');
     var eligible = player.hand.filter(function (c) {
       if (c.type !== 'basic') return false;
-      if (!noLimit && c.point <= threshold) return false;
+      if (!responsePointAllows(player, c, threshold, noLimit, attack)) return false;
       var cid = effIdOf(player, c);
       if (noFang && isFangResponse(player, c)) return false;
       if (noShan && cid === 'shan') return false;
@@ -4048,7 +4109,7 @@
         };
         touchTimer();
         setHint((eligible.length
-            ? (noLimit ? '【水滴】令你接牌无点数限制，可打出任意基本牌接牌。' : '需要接牌：打出点数大于 ' + threshold + ' 的牌，或选择不接。')
+            ? (noLimit ? '【水滴】令你接牌无点数限制，可打出任意基本牌接牌。' : '需要接牌：打出点数大于 ' + threshold + ' 的牌（用【防】接【杀】可同点），或选择不接。')
             : '你手中没有可用的牌接牌，只能选择不接。') +
           (noFang ? '【右镰刀爪】禁止以【防】响应。' : '') +
           (noShan ? '【突击盾】生效，本次拼点不能出【闪】。' : '') +
@@ -4352,8 +4413,8 @@
         SG.toast('只能用【杀】【闪】【防】接牌');
         return;
       }
-      if (!pending.noLimit && card.point <= threshold) {
-        SG.toast('需要点数严格大于 ' + threshold + ' 的牌');
+      if (!responsePointAllows(human(), card, threshold, pending.noLimit, pending.attack)) {
+        SG.toast('接牌需大于 ' + threshold + '（用【防】接【杀】可同点）');
         return;
       }
       if (pending.noFang && isFangResponse(human(), card)) {
@@ -4417,8 +4478,6 @@
     }
     if (state.discardPick.has(card.uid)) {
       state.discardPick.delete(card.uid);
-    } else if (state.discardPick.size >= state.discardNeed) {
-      SG.toast('已选够 ' + state.discardNeed + ' 张');
     } else {
       state.discardPick.add(card.uid);
     }
@@ -4471,7 +4530,10 @@
     }
     if (state.mode !== 'target') return;
     if (!state.targetSet.has(index)) {
-      SG.toast('该玩家不是合法目标');
+      var seat = state.players[index];
+      var why = seat && seat.blackDomain ? '【黑域】生效中，该玩家无法成为拼点目标'
+        : duelBlockReason(human()) || (seat && !seat.alive ? '该玩家已被淘汰' : '该玩家本回合已经拼点过');
+      SG.toast(why);
       return;
     }
     var card = selectedCard();
@@ -4536,8 +4598,8 @@
       SG.toast('只能用【杀】【闪】【防】接牌');
       return;
     }
-    if (!pending.noLimit && card.point <= threshold) {
-      SG.toast('请选择点数更大的牌');
+    if (!responsePointAllows(human(), card, threshold, pending.noLimit, pending.attack)) {
+      SG.toast('接牌需大于 ' + threshold + '（用【防】接【杀】可同点）');
       return;
     }
     if (pending.noFang && isFangResponse(human(), card)) {
@@ -4732,11 +4794,15 @@
 
   function confirmDiscard() {
     if (state.mode !== 'discard') return;
-    if (state.discardPick.size !== state.discardNeed) {
-      SG.toast('还需弃置 ' + (state.discardNeed - state.discardPick.size) + ' 张');
+    var p = human();
+    var keep = p.hand.filter(function (card) { return !state.discardPick.has(card.uid); });
+    var keepWeight = handWeight(keep);
+    var keepDisposable = keep.some(function (card) { return card.id !== 'gousheng'; });
+    if (keepWeight > state.discardLimit && keepDisposable) {
+      SG.toast('还需弃置至少 ' + (keepWeight - state.discardLimit) + ' 点权重');
       return;
     }
-    var p = human();
+    var count = state.discardPick.size;
     state.discardPick.forEach(function (cardUid) {
       var card = p.hand.find(function (c) { return c.uid === cardUid; });
       if (card) {
@@ -4744,11 +4810,12 @@
         state.discard.push(card);
       }
     });
-    addLog('<b>你</b> 弃置了 ' + state.discardNeed + ' 张手牌', 'system');
+    addLog('<b>你</b> 弃置了 ' + count + ' 张手牌，剩余权重 ' + keepWeight + '/' + state.discardLimit + '。', 'system');
 
     var resolve = state.discardResolve;
     state.discardPick = new Set();
     state.discardNeed = 0;
+    state.discardLimit = 0;
     state.discardResolve = null;
     state.mode = 'idle';
     renderAll();
@@ -4963,8 +5030,6 @@
   function finishDying(result) {
     var resolve = state.dyingResolve;
     state.dyingResolve = null;
-    state.timerDeadline = 0;
-    renderTimer();
     renderInlineActions();
     if (resolve) resolve(result);
   }
@@ -5233,7 +5298,6 @@
 
   els.nameInput.value = SG.getNickname();
   renderSetupCount();
-  window.setInterval(renderTimer, 100);
   document.body.classList.add('modal-open');
   renderAll();
   renderHand();

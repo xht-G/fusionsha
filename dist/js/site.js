@@ -172,6 +172,129 @@
     initYear();
   });
 
+  var ZOOM_DELAY_MS = 430;
+  var zoomTimer = 0;
+  var zoomStart = null;
+  var suppressClickUntil = 0;
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function findCardMeta(id) {
+    var data = window.SGData;
+    if (!data || !id) return null;
+    var list = data.cards || [];
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function isRedSuit(suit) {
+    return suit === '♥' || suit === '♦';
+  }
+
+  function showCardZoom(node) {
+    if (!node || document.querySelector('.card-zoom')) return;
+    var id = node.getAttribute('data-card-id');
+    var meta = findCardMeta(id) || {};
+    var type = node.getAttribute('data-card-type') || meta.type || 'event';
+    var typeName = meta.typeName ||
+      (type === 'event' ? '特殊事件' : type === 'function' ? '功能牌' : type === 'equipment' ? '装备牌' : '基本牌');
+    var name = node.getAttribute('data-card-name') || meta.name || '未知卡牌';
+    var effect = node.getAttribute('data-card-effect') || meta.effect || '暂无效果说明。';
+    var suit = node.getAttribute('data-card-suit') || meta.suit ||
+      (meta.faces && meta.faces[0] ? meta.faces[0][0] : '◇');
+    var rank = node.getAttribute('data-card-rank') || meta.rankLabel ||
+      (meta.faces && meta.faces[0] ? meta.faces[0][1] : '');
+
+    var root = document.createElement('div');
+    root.className = 'card-zoom';
+    root.innerHTML =
+      '<div class="card-zoom__veil" data-zoom-close></div>' +
+      '<article class="card-zoom__card card-zoom__card--' + escapeHtml(type) + '" role="dialog" ' +
+        'aria-modal="true" aria-label="' + escapeHtml(name + ' 的卡牌效果') + '">' +
+        '<div class="card-zoom__corner" data-suit="' + (isRedSuit(suit) ? 'red' : 'black') + '">' +
+          '<b>' + escapeHtml(suit) + '</b><i>' + escapeHtml(rank) + '</i>' +
+        '</div>' +
+        '<div class="card-zoom__main">' +
+          '<div class="card-zoom__head">' +
+            '<span class="card-zoom__name">' + escapeHtml(name) + '</span>' +
+            '<span class="card-zoom__type">' + escapeHtml(typeName) + '</span>' +
+          '</div>' +
+          '<div class="card-zoom__effect">' + escapeHtml(effect) + '</div>' +
+        '</div>' +
+        '<button class="card-zoom__close" type="button" data-zoom-close aria-label="关闭">×</button>' +
+      '</article>';
+    document.body.appendChild(root);
+    document.body.classList.add('card-zoom-open');
+    suppressClickUntil = Date.now() + 420;
+  }
+
+  function closeCardZoom() {
+    var root = document.querySelector('.card-zoom');
+    if (root) root.remove();
+    document.body.classList.remove('card-zoom-open');
+    suppressClickUntil = Date.now() + 180;
+  }
+
+  function clearZoomPress() {
+    if (zoomTimer) {
+      window.clearTimeout(zoomTimer);
+      zoomTimer = 0;
+    }
+    zoomStart = null;
+  }
+
+  document.addEventListener('pointerdown', function (event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    var node = event.target && event.target.closest ? event.target.closest('[data-card-id]') : null;
+    if (!node || (node.closest && node.closest('.card-zoom'))) return;
+    clearZoomPress();
+    zoomStart = { x: event.clientX, y: event.clientY, node: node };
+    zoomTimer = window.setTimeout(function () {
+      zoomTimer = 0;
+      var start = zoomStart;
+      zoomStart = null;
+      if (start) showCardZoom(start.node);
+    }, ZOOM_DELAY_MS);
+  }, true);
+
+  document.addEventListener('pointermove', function (event) {
+    if (!zoomStart) return;
+    if (Math.abs(event.clientX - zoomStart.x) > 10 || Math.abs(event.clientY - zoomStart.y) > 10) {
+      clearZoomPress();
+    }
+  }, true);
+
+  document.addEventListener('pointerup', clearZoomPress, true);
+  document.addEventListener('pointercancel', clearZoomPress, true);
+
+  document.addEventListener('click', function (event) {
+    if (Date.now() < suppressClickUntil) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    var close = event.target && event.target.closest ? event.target.closest('[data-zoom-close]') : null;
+    if (close) {
+      event.preventDefault();
+      closeCardZoom();
+    }
+  }, true);
+
+  document.addEventListener('contextmenu', function (event) {
+    var node = event.target && event.target.closest ? event.target.closest('[data-card-id]') : null;
+    if (node) event.preventDefault();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && document.querySelector('.card-zoom')) closeCardZoom();
+  });
+
   window.SG = {
     getStats: getStats,
     recordGame: recordGame,
