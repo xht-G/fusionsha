@@ -69,7 +69,7 @@
   async function loadMatches(userId) {
     var host = document.getElementById('matchList');
     var res = await client.from('matches')
-      .select('id, placement, player_count, elo_before, elo_delta, elo_after, created_at, room:rooms(code, name)')
+      .select('id, game_id, placement, player_count, elo_before, elo_delta, elo_after, created_at, room:rooms(code, name)')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -86,20 +86,25 @@
       var room = Array.isArray(row.room) ? row.room[0] : row.room;
       var delta = row.elo_delta > 0 ? '+' + row.elo_delta : String(row.elo_delta);
       var win = row.placement === 1;
-      return '<article class="match-row">' +
+      var tag = row.game_id ? 'a' : 'article';
+      var attrs = row.game_id
+        ? ' href="online-battle.html?game=' + O.escapeHtml(row.game_id) + '" title="回看这局对局"'
+        : '';
+      return '<' + tag + ' class="match-row"' + attrs + '>' +
         '<div class="match-row__place ' + (win ? 'is-win' : '') + '">' +
           (win ? '胜' : '第 ' + row.placement) +
         '</div>' +
         '<div class="match-row__body">' +
           '<b>' + (room && room.name ? O.escapeHtml(room.name) : '联机对局') + '</b>' +
           '<span>' + (room ? '#' + O.escapeHtml(room.code) + ' · ' : '') +
-            row.player_count + ' 人 · ' + O.timeText(row.created_at) + '</span>' +
+            row.player_count + ' 人 · ' + O.timeText(row.created_at) +
+            (row.game_id ? ' · 可回看' : '') + '</span>' +
         '</div>' +
         '<div class="match-row__elo">' +
           '<b class="' + (row.elo_delta >= 0 ? 'is-up' : 'is-down') + '">' + delta + '</b>' +
           '<span>' + row.elo_before + ' → ' + row.elo_after + '</span>' +
         '</div>' +
-      '</article>';
+      '</' + tag + '>';
     }).join('');
   }
 

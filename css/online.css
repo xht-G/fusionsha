@@ -523,6 +523,8 @@
   border-radius: 12px;
   background: #fff;
 }
+a.match-row { color: inherit; text-decoration: none; transition: border-color .15s ease, box-shadow .15s ease; }
+a.match-row:hover { border-color: var(--sky, #8fd0ea); box-shadow: 0 4px 14px rgba(80, 160, 200, .12); }
 .match-row__place {
   display: grid;
   place-items: center;
