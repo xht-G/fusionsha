@@ -236,7 +236,6 @@ Deno.serve(async (req) => {
       .eq('id', gameId)
       .maybeSingle();
     if (!game) return fail('GAME_NOT_FOUND', 404);
-    if (!(await isMember(admin, game.room_id, user.id))) return fail('NOT_IN_GAME', 403);
     return json({
       game: toGameView(game.state as GameState, game.id, game.version, game.status, game.room_id, user.id)
     });

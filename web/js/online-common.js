@@ -54,7 +54,7 @@
       NOT_YOUR_TURN: '现在不是你的行动。',
       NOT_YOUR_RESPONSE: '现在不需要你接牌。',
       NOT_YOUR_DISCARD: '现在不需要你弃牌。',
-      POINT_TOO_LOW: '需要打出点数更大的牌。',
+      POINT_TOO_LOW: '需要打出点数更大的牌（用【防】接【杀】可同点）。',
       WRONG_RESPONSE_CARD: '只能用【闪】或【防】接牌。',
       DRAW_LIMIT: '本回合已经摸过两次基本牌。',
       NO_SATIETY: '饱食度不足。',

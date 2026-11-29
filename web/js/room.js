@@ -85,12 +85,17 @@
     joinBtn.hidden = !(room.status === 'waiting' && !joined && members.length < room.max_players);
     leaveBtn.hidden = !joined;
     enterGameBtn.hidden = !(room.status !== 'waiting' && room.current_game_id);
-    if (room.current_game_id) enterGameBtn.href = 'online-battle.html?game=' + encodeURIComponent(room.current_game_id);
+    if (room.current_game_id) {
+      enterGameBtn.href = 'online-battle.html?game=' + encodeURIComponent(room.current_game_id);
+      enterGameBtn.textContent = room.status === 'finished' ? '回看这局' : (joined ? '进入对局' : '进入观战');
+    }
 
     if (!joined) {
       roomNote.textContent = room.status === 'waiting'
         ? '你还没有入座，加入后就能准备啦。'
-        : '这局对局已经开始，你只能查看房间信息。';
+        : room.status === 'playing'
+          ? '这局对局正在进行，你可以进入观战（不显示任何人的手牌）。'
+          : '这间房的对局已经结束，你可以进入回看战报与结果。';
     } else if (room.status === 'waiting') {
       roomNote.textContent = allReady
         ? (isHost() ? '所有人都准备好了，可以开始对局。' : '所有人都准备好了，等房主开局。')
@@ -98,7 +103,7 @@
     } else if (room.status === 'playing') {
       roomNote.textContent = '对局进行中。重新打开这个页面可以从这里进入对局。';
     } else {
-      roomNote.textContent = '这间房的对局已经结束了。';
+      roomNote.textContent = '这间房的对局已经结束了，可以进入回看战报与结果。';
     }
 
     if (!members.length) {

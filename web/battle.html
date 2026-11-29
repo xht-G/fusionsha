@@ -118,10 +118,6 @@
           </div>
         </div>
         <div class="inline-actions" id="inlineActions" hidden></div>
-        <div class="turn-timer" id="turnTimer" hidden>
-          <div class="turn-timer__track"><i id="turnTimerFill"></i></div>
-          <span class="turn-timer__text" id="turnTimerText">15s</span>
-        </div>
         <div class="sat-bar" aria-label="饱食度行动">
           <span class="sat-label" id="satLabel">饱食 —</span>
           <button class="sat-btn sat-btn--heal" id="healBtn" type="button" disabled title="消耗 1 点饱食度，回复 1 点血量">回血<span class="sat-btn__cost">1 饱食</span></button>
@@ -144,7 +140,7 @@
         <div class="hand" id="hand" aria-label="你的手牌"></div>
         <div class="hand-bar__foot">
           <span id="handInfo">手牌 0</span>
-          <span class="hand-bar__keys">点牌选中，【杀】再点对手拼点 · 选两张同类牌可整备 · 手牌上限 6 张</span>
+          <span class="hand-bar__keys">点牌选中，【杀】再点对手拼点 · 选两张同类牌可整备 · 手牌权重上限 = 血量 + 6</span>
         </div>
       </div>
     </section>
@@ -184,7 +180,7 @@
       <ul class="setup__facts">
         <li><b>6 血量 · 6 饱食</b><span>每回合开始回复 2 点饱食度</span></li>
         <li><b>四个阶段</b><span>开始 · 行动 · 弃牌 · 结束</span></li>
-        <li><b>15 秒计时</b><span>仅有效操作后重置，烧完自动跳过</span></li>
+        <li><b>无倒计时</b><span>单机版不设时间条，按自己的节奏行动</span></li>
       </ul>
       <div class="setup__options" aria-label="对局设置">
         <div class="setup-opt">
