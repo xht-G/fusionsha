@@ -250,7 +250,7 @@ create policy "chat insert"
 -- ------------------------------------------------------------
 create table if not exists public.games (
   id uuid primary key default gen_random_uuid(),
-  room_id uuid not null unique references public.rooms(id) on delete cascade,
+  room_id uuid not null references public.rooms(id) on delete cascade,
   status text not null default 'active' check (status in ('active', 'finished')),
   state jsonb not null,
   version integer not null default 1,
@@ -274,6 +274,7 @@ create table if not exists public.matches (
 );
 
 create index if not exists idx_matches_user_time on public.matches (user_id, created_at desc);
+create index if not exists idx_games_room_created on public.games (room_id, created_at desc);
 
 alter table public.games enable row level security;
 alter table public.matches enable row level security;
@@ -400,6 +401,10 @@ begin
     order by joined_at
     limit 1;
     if v_next is null then
+      -- 有对局记录的房间留作历史，不随最后一名玩家离开而删除
+      if exists (select 1 from public.games where room_id = p_room_id) then
+        return;
+      end if;
       delete from public.rooms where id = p_room_id;
       return;
     end if;
