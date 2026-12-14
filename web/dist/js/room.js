@@ -7,6 +7,7 @@
   var roomId = O.qs('id');
   var room = null;
   var members = [];
+  var bots = [];
   var me = null;
   var refreshTimer = null;
   var chatBound = false;
@@ -23,6 +24,8 @@
   var leaveBtn = document.getElementById('leaveBtn');
   var enterGameBtn = document.getElementById('enterGameBtn');
   var roomSettings = document.getElementById('roomSettings');
+  var botBar = document.getElementById('botBar');
+  var addBotBtn = document.getElementById('addBotBtn');
   var optEvents = document.getElementById('optEvents');
   var optEventChance = document.getElementById('optEventChance');
   var optTruce = document.getElementById('optTruce');
@@ -57,15 +60,17 @@
     if (!room) return;
     var hostProfile = Array.isArray(room.host) ? room.host[0] : room.host;
     var hostName = hostProfile && hostProfile.game_name || '未知';
+    var totalPlayers = members.length + bots.length;
     roomTitle.textContent = room.name || (hostName + '的房间');
     roomCode.textContent = room.code;
-    roomSub.textContent = '房主 ' + hostName + ' · ' + members.length + ' / ' + room.max_players + ' 人 · ' +
+    roomSub.textContent = '房主 ' + hostName + ' · ' + totalPlayers + ' / ' + room.max_players + ' 人' +
+      (bots.length ? ' · 含 ' + bots.length + ' 名人机' : '') + ' · ' +
       (room.status === 'waiting' ? '等候中' : room.status === 'playing' ? '对局进行中' : '已结束');
     roomStatus.textContent = room.status === 'waiting' ? '等候中' : room.status === 'playing' ? '进行中' : '已结束';
     roomStatus.className = 'tag ' + (room.status === 'waiting' ? 'tag--soft' : room.status === 'playing' ? 'tag--red' : 'tag--soft');
 
     var joined = isMember();
-    var allReady = members.length >= 2 && members.every(function (m) { return m.ready; });
+    var allReady = totalPlayers >= 2 && members.length > 0 && members.every(function (m) { return m.ready; });
     var myMember = members.find(function (m) { return me && m.user_id === me.id; });
 
     readyBtn.hidden = !(room.status === 'waiting' && joined);
@@ -78,11 +83,14 @@
     startBtn.disabled = !allReady;
     var showSettings = room.status === 'waiting' && isHost();
     roomSettings.hidden = !showSettings;
+    botBar.hidden = !showSettings;
+    addBotBtn.disabled = totalPlayers >= room.max_players;
+    addBotBtn.textContent = totalPlayers >= room.max_players ? '房间已满' : '添加人机';
     optEvents.disabled = !showSettings;
     optEventChance.disabled = !showSettings || !optEvents.checked;
     optTruce.disabled = !showSettings;
     optTruceRounds.disabled = !showSettings || !optTruce.checked;
-    joinBtn.hidden = !(room.status === 'waiting' && !joined && members.length < room.max_players);
+    joinBtn.hidden = !(room.status === 'waiting' && !joined && totalPlayers < room.max_players);
     leaveBtn.hidden = !joined;
     enterGameBtn.hidden = !(room.status !== 'waiting' && room.current_game_id);
     if (room.current_game_id) {
@@ -99,18 +107,36 @@
     } else if (room.status === 'waiting') {
       roomNote.textContent = allReady
         ? (isHost() ? '所有人都准备好了，可以开始对局。' : '所有人都准备好了，等房主开局。')
-        : '所有人准备后，房主就可以开始对局。';
+        : '所有玩家准备后，房主就可以开始对局；人机不需要准备，由服务端自动出牌。';
     } else if (room.status === 'playing') {
       roomNote.textContent = '对局进行中。重新打开这个页面可以从这里进入对局。';
     } else {
       roomNote.textContent = '这间房的对局已经结束了，可以进入回看战报与结果。';
     }
 
-    if (!members.length) {
+    if (!totalPlayers) {
       playerGrid.innerHTML = '<div class="empty-box">还没有玩家入座。</div>';
       return;
     }
-    playerGrid.innerHTML = members.map(function (m) {
+    var seats = [];
+    members.forEach(function (m) { seats.push({ seat: m.seat, human: m }); });
+    bots.forEach(function (b) { seats.push({ seat: b.seat, bot: b }); });
+    seats.sort(function (a, b) { return a.seat - b.seat; });
+    var canManageBots = showSettings;
+    playerGrid.innerHTML = seats.map(function (entry) {
+      if (entry.bot) {
+        var b = entry.bot;
+        return '<article class="player-card is-bot">' +
+          O.avatarHtml({ game_name: b.name, avatar_url: null }, 'avatar') +
+          '<div class="player-card__body">' +
+            '<div class="player-card__name">' + O.escapeHtml(b.name) + '<span class="bot-tag">人机</span></div>' +
+            '<div class="player-card__sub">由服务端自动出牌</div>' +
+          '</div>' +
+          '<span class="ready-pill is-ready">自动准备</span>' +
+          (canManageBots ? '<button class="bot-remove" type="button" data-bot-seat="' + b.seat + '" title="移除人机">×</button>' : '') +
+        '</article>';
+      }
+      var m = entry.human;
       var profile = memberProfile(m);
       var mine = me && m.user_id === me.id;
       var host = room.host_id === m.user_id;
@@ -153,6 +179,11 @@
       return;
     }
     members = memberRes.data || [];
+    var botRes = await client.from('room_bots')
+      .select('room_id, seat, name')
+      .eq('room_id', roomId)
+      .order('seat');
+    bots = botRes.error ? [] : (botRes.data || []);
     renderRoom();
     if (!chatBound) {
       chatBound = true;
@@ -200,6 +231,24 @@
     var res = await client.rpc('set_room_ready', { p_room_id: roomId, p_ready: next });
     readyBtn.disabled = false;
     if (res.error) { toast(errorText(res.error)); return; }
+    await loadRoom();
+  });
+
+  addBotBtn.addEventListener('click', async function () {
+    addBotBtn.disabled = true;
+    var res = await client.rpc('add_room_bot', { p_room_id: roomId });
+    if (res.error) toast(errorText(res.error));
+    await loadRoom();
+  });
+
+  playerGrid.addEventListener('click', async function (event) {
+    var btn = event.target.closest('.bot-remove');
+    if (!btn) return;
+    var seat = Number(btn.getAttribute('data-bot-seat'));
+    if (!Number.isFinite(seat)) return;
+    btn.disabled = true;
+    var res = await client.rpc('remove_room_bot', { p_room_id: roomId, p_seat: seat });
+    if (res.error) toast(errorText(res.error));
     await loadRoom();
   });
 
@@ -273,6 +322,7 @@
     var channel = client.channel('room-' + roomId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: 'id=eq.' + roomId }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players', filter: 'room_id=eq.' + roomId }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_bots', filter: 'room_id=eq.' + roomId }, scheduleRefresh)
       .subscribe();
     window.addEventListener('beforeunload', function () { client.removeChannel(channel); });
   }

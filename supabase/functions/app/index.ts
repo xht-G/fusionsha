@@ -2,6 +2,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   applyGameMove,
   createGame,
+  hasBotActor,
+  runBotTurns,
   toGameView,
   type GameState,
   type Move
@@ -89,7 +91,7 @@ async function finalizeGame(
   state: GameState
 ): Promise<void> {
   if (!state.winnerId) return;
-  const players = state.players.slice().sort((a, b) => a.placement! - b.placement!);
+  const players = state.players.filter((p) => !p.isBot).sort((a, b) => a.placement! - b.placement!);
   const { data: profileRows } = await admin
     .from('profiles')
     .select('id, elo, games, wins, losses')
@@ -98,7 +100,7 @@ async function finalizeGame(
   for (const row of profileRows || []) profiles.set(row.id, row as { id: string; elo: number; games: number; wins: number; losses: number });
 
   const n = players.length;
-  const updates: Array<Promise<unknown>> = [];
+  const updates: Array<PromiseLike<unknown>> = [];
   const matchRows: Array<Record<string, unknown>> = [];
   const K = 32;
 
@@ -185,8 +187,15 @@ Deno.serve(async (req) => {
       .eq('room_id', roomId)
       .order('seat');
     const members = (memberRows || []) as unknown as MemberRow[];
-    if (members.length < 2 || members.length > 8) return fail('INVALID_PLAYER_COUNT');
-    if (members.some((m) => !m.ready)) return fail('NOT_ALL_READY');
+    const { data: botRows } = await admin
+      .from('room_bots')
+      .select('seat, name')
+      .eq('room_id', roomId)
+      .order('seat');
+    const bots = (botRows || []) as Array<{ seat: number; name: string }>;
+    const totalCount = members.length + bots.length;
+    if (totalCount < 2 || totalCount > 8) return fail('INVALID_PLAYER_COUNT');
+    if (!members.length || members.some((m) => !m.ready)) return fail('NOT_ALL_READY');
 
     const naturalEvents = body.naturalEvents === true || body.naturalEvents === 'true';
     const chanceRaw = Number(body.eventChance);
@@ -194,10 +203,17 @@ Deno.serve(async (req) => {
     const truce = body.truce === true || body.truce === 'true';
     const truceRoundsRaw = Number(body.truceRounds);
     const truceRounds = Number.isFinite(truceRoundsRaw) ? Math.min(9, Math.max(1, Math.round(truceRoundsRaw))) : 1;
-    const state = createGame(members.map((m) => {
+    const seats: Array<{ seat: number; member: { id: string; accountId: string; name: string; isBot: boolean } }> = [];
+    for (const m of members) {
       const p = profileOf(m);
-      return { id: m.user_id, accountId: p.account_id, name: p.game_name };
-    }), { naturalEvents, eventChance, truce, truceRounds });
+      seats.push({ seat: m.seat, member: { id: m.user_id, accountId: p.account_id, name: p.game_name, isBot: false } });
+    }
+    for (const b of bots) {
+      seats.push({ seat: b.seat, member: { id: 'bot-' + b.seat, accountId: 'bot', name: b.name, isBot: true } });
+    }
+    seats.sort((a, b) => a.seat - b.seat);
+    const state = createGame(seats.map((s) => s.member), { naturalEvents, eventChance, truce, truceRounds });
+    runBotTurns(state);
 
     const { data: game, error: gameError } = await admin
       .from('games')
@@ -236,8 +252,59 @@ Deno.serve(async (req) => {
       .eq('id', gameId)
       .maybeSingle();
     if (!game) return fail('GAME_NOT_FOUND', 404);
+    let state = game.state as GameState;
+    let version = game.version as number;
+    let status = game.status as string;
+    if (status === 'active' && hasBotActor(state)) {
+      const acted = runBotTurns(state);
+      if (acted) {
+        const nextStatus = state.phase === 'over' ? 'finished' : 'active';
+        const { data: updated } = await admin
+          .from('games')
+          .update({
+            state,
+            version: version + 1,
+            status: nextStatus,
+            winner_id: state.winnerId,
+            deadline: state.deadline,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', gameId)
+          .eq('version', version)
+          .eq('status', 'active')
+          .select('id')
+          .maybeSingle();
+        if (updated) {
+          version += 1;
+          status = nextStatus;
+          if (nextStatus === 'finished') {
+            await admin.from('rooms').update({
+              status: 'finished',
+              finished_at: new Date().toISOString()
+            }).eq('id', game.room_id).eq('status', 'playing');
+            try {
+              await finalizeGame(admin, gameId, game.room_id, state);
+            } catch (err) {
+              console.error('finalize failed', err);
+            }
+          }
+        } else {
+          const { data: fresh } = await admin
+            .from('games')
+            .select('id, room_id, state, version, status')
+            .eq('id', gameId)
+            .maybeSingle();
+          if (fresh) {
+            state = fresh.state as GameState;
+            version = fresh.version as number;
+            status = fresh.status as string;
+          }
+        }
+      }
+    }
     return json({
-      game: toGameView(game.state as GameState, game.id, game.version, game.status, game.room_id, user.id)
+      game: toGameView(state, gameId, version, status, game.room_id, user.id),
+      serverNow: Date.now()
     });
   }
 
@@ -262,6 +329,7 @@ Deno.serve(async (req) => {
       const code = err instanceof Error ? err.message : 'INVALID_MOVE';
       return fail(code, 409);
     }
+    runBotTurns(next);
 
     const nextStatus = next.phase === 'over' ? 'finished' : 'active';
     const { data: updated, error: updateError } = await admin
@@ -295,7 +363,8 @@ Deno.serve(async (req) => {
     }
 
     return json({
-      game: toGameView(next, gameId, game.version + 1, nextStatus, game.room_id, user.id)
+      game: toGameView(next, gameId, game.version + 1, nextStatus, game.room_id, user.id),
+      serverNow: Date.now()
     });
   }
 

@@ -25,13 +25,13 @@
       </a>
       <nav class="nav__links" aria-label="主导航">
         <a class="nav__link" href="index.html">大厅</a>
-        <a class="nav__link" href="battle.html">单机演练</a>
+        <a class="nav__link" href="online.html">联机大厅</a>
         <a class="nav__link" href="gallery.html">卡牌图鉴</a>
         <a class="nav__link" href="rules.html" aria-current="page">规则</a>
       </nav>
       <div class="nav__right">
-        <span class="chip"><span class="chip__dot" aria-hidden="true"></span>单机演练开放</span>
-        <a class="btn btn--accent btn--sm" href="battle.html">立即开局</a>
+        <span class="chip"><span class="chip__dot" aria-hidden="true"></span>人机陪练上线</span>
+        <a class="btn btn--accent btn--sm" href="online.html">联机开局</a>
       </div>
     </div>
   </header>
@@ -58,7 +58,7 @@
           <li><a class="toc__link" href="#special">功能与装备</a></li>
           <li><a class="toc__link" href="#expansions">扩展卡组</a></li>
           <li><a class="toc__link" href="#events">特殊事件与设置</a></li>
-          <li><a class="toc__link" href="#resolve">淘汰与演练</a></li>
+          <li><a class="toc__link" href="#resolve">淘汰与人机</a></li>
         </ul>
         <div class="toc__foot">三类独立牌堆共 147 张 · 6 点血量 · 6 点饱食度 · 弃牌权重上限 = 血量 + 6</div>
       </aside>
@@ -125,7 +125,7 @@
             <ul>
               <li>你固定先手，之后按座次轮流行动，被淘汰的玩家跳过。</li>
               <li>行动阶段只能主动打出【杀】发起拼点，每名对手每回合限一次。</li>
-              <li>功能牌与装备牌在行动阶段使用；标有「拼点前」的功能牌只能在某次拼点开始前打出，只对那一次拼点生效；标明「回合开始前」的功能牌只能在某名玩家回合开始前打出；【无懈可击】只能响应功能牌结算。</li>
+              <li>功能牌与装备牌在行动阶段使用；标有「拼点前」的功能牌只能在某次拼点开始前打出，只对那一次拼点生效，且每方每次拼点限打出一张，由后手方先决定；标明「回合开始前」的功能牌只能在某名玩家回合开始前打出；【无懈可击】只能响应功能牌结算。</li>
               <li>弃牌按权重计算：基础牌记 1，功能牌记 2，装备牌记 4；弃牌权重上限 W = 当前血量 + 6，进入弃牌阶段时统一结算，将权重和弃至不超过 W。</li>
               <li>三类牌堆相互独立，某类耗尽时只把该类弃牌洗回对应牌堆。</li>
             </ul>
@@ -139,7 +139,7 @@
           </div>
           <div class="rule-card__body">
             <p>
-              <strong>联机版</strong>每个需要你操作的状态都会出现 <strong>25 秒</strong>计时条；<strong>单机版不设倒计时</strong>，可以按自己的节奏思考。
+              <strong>联机版</strong>每个需要你操作的状态都会出现 <strong>25 秒</strong>计时条；房主添加的人机由服务端自动出牌，不会占用你的计时。
               联机版只有完成一次有效操作（出牌、接牌、确认选择、结束或放弃等）后，计时条才会重置回满；单纯点击查看、切换选中、长按查看效果都不会延长时间。
               计时条烧完后，按当前状态自动处理：
             </p>
@@ -165,6 +165,10 @@
               之后<strong>每一次接牌，点数都必须严格大于桌面上最后一张牌</strong>，
               相等或更小都不能打出。<strong>唯一例外：用【防】接【杀】时，点数相同也可以接。</strong>
               两张牌会并排显示在桌面。
+            </p>
+            <p>
+              <strong>暗牌首杀：</strong>发起者选好的首张【杀】在拼点开始前对另一方只显示牌背，
+              进入拼点、首张【杀】翻开后才看得到点数与牌面。
             </p>
             <div class="resolve-grid">
               <div class="resolve-item">
@@ -299,6 +303,7 @@
               功能牌通常在行动阶段使用，结算前任何存活玩家都可以打出【无懈可击】反制；
               连续打出【无懈可击】时，抵消效果逐张翻转。标有「拼点前」的功能牌不占用行动阶段，
               只能在某次拼点的首张【杀】结算前打出，效果只对那一次拼点生效，过期作废；
+              每方每次拼点限打出一张，由后手方先决定是否打出；
               Vocaloid 的【惊堂木】【脑蚀】【视奸】则要在某名玩家的回合开始前打出。
               装备牌占用一个装备栏，替换时旧装备弃置；
               唯一的例外是左右镰刀爪，可以同时占用主手与副手。
@@ -488,16 +493,16 @@
         <section class="rule-card" id="resolve">
           <div class="rule-card__head">
             <span class="rule-card__num">10</span>
-            <h2 class="rule-card__title">淘汰与演练</h2>
+            <h2 class="rule-card__title">淘汰与人机</h2>
           </div>
           <div class="rule-card__body">
             <ul>
               <li>血量降到 0 或以下进入濒死：先触发装备的【不死图腾】，再可打出【治疗药水】，之后不断消耗饱食度回复血量，直到血量为正；也可放弃自救。</li>
               <li>濒死未能回到正数即被淘汰，弃置全部手牌与装备；你被淘汰时立即结算最终名次。</li>
-              <li>人机濒死时会自动使用可用手段自救；自救失败才被淘汰。</li>
-              <li>人机会优先对血量最低的对手发起拼点，并根据伤害档位选择接杀、接闪、接防或不接；也会使用功能牌、装备牌与饱食度行动。</li>
+              <li>人机濒死时会自动使用【治疗药水】或消耗饱食度自救；自救失败才被淘汰。</li>
+              <li>人机由服务端驱动：会优先对血量最低的对手发起拼点，按手牌选择接牌或放弃，也会使用装备与饱食度行动；人机不参与 ELO 结算。</li>
               <li>轮到你接牌、反制功能牌、夺回先手、继续出【杀】、拼点前出牌或选择他人手牌时，界面会在主页面提示，需要选牌时直接在手牌区上方展开选牌面板，计时条保持可见。</li>
-              <li>胜率与对局数保存在本机浏览器中，不跨设备同步，也不上传服务器。</li>
+              <li>联机对局由服务端结算，战绩、ELO 与对局回看保存在服务器上。</li>
             </ul>
             <p class="rule-callout">
               本作为同人性质的玩法演示，与任何商业卡牌游戏无关。界面与卡牌均为原创设计，仅供演示。
@@ -521,7 +526,7 @@
       </div>
       <nav class="footer__links" aria-label="页脚导航">
         <a href="index.html">大厅</a>
-        <a href="battle.html">单机演练</a>
+        <a href="online.html">联机大厅</a>
         <a href="gallery.html">卡牌图鉴</a>
         <a href="rules.html">规则</a>
         <span>© <span data-year>2026</span> 融合杀</span>

@@ -17,6 +17,8 @@
   var busy = false;
   var lastSig = '';
   var lastTimeoutAt = 0;
+  var lastTimeoutVersion = 0;
+  var clockOffset = 0;
   var resultShown = false;
   var resultTries = 0;
   var pollTimer = 0;
@@ -802,7 +804,7 @@
       els.duelInfo.hidden = false;
       els.duelLead.textContent = leadPlayer ? leadPlayer.name : '—';
       els.duelFollow.textContent = followPlayer ? followPlayer.name : '—';
-      els.duelCard.innerHTML = face(duel.attack);
+      els.duelCard.innerHTML = duel.attack ? face(duel.attack) : (D ? D.cardBack('basic') : '');
       stampDuelCard(els.duelCard, duel.attack);
       var weaponName = duel.weapon === 'zuolian' ? '左镰刀爪' : duel.weapon === 'youlian' ? '右镰刀爪' : '';
       els.duelState.textContent = pendingStatusText(view.pending) + (weaponName ? ' · ' + weaponName : '');
@@ -816,8 +818,10 @@
         els.duelReply.hidden = true;
         els.duelReply.innerHTML = '';
         els.duelArrow.hidden = true;
-        els.duelDamage.textContent = '杀 ' + (duel.attackPoint || duel.attack.point) + ' 点 · 伤害 ' +
-          damageForPoint(duel.attackPoint || duel.attack.point) + ' 点';
+        els.duelDamage.textContent = duel.attack
+          ? '杀 ' + (duel.attackPoint || duel.attack.point) + ' 点 · 伤害 ' +
+            damageForPoint(duel.attackPoint || duel.attack.point) + ' 点'
+          : '盖牌 · 进入拼点后揭晓';
       }
     } else {
       els.duelInfo.hidden = true;
@@ -851,8 +855,8 @@
     }
     if (p.type === 'preDuel') {
       return p.role === 'follow'
-        ? '拼点前：你可以打出【冰铠甲】【防暴盾牌】【反物质子弹】【.338马格南】或【咱俩练练】，也可以跳过。'
-        : '你是先手，可以打出【冰铠甲】【防暴盾牌】【反物质子弹】或【.338马格南】。';
+        ? '拼点前：你可以从【冰铠甲】【防暴盾牌】【反物质子弹】【.338马格南】【咱俩练练】中打出一张（每方每次拼点限一张），也可以跳过。先手打出的首张【杀】进入拼点后才会揭晓。'
+        : '你是先手，可以从【冰铠甲】【防暴盾牌】【反物质子弹】【.338马格南】中打出一张（每方每次拼点限一张），也可以跳过。';
     }
     if (p.type === 'preTurn') {
       return '回合开始前：你可以对 ' + targetName + ' 打出【惊堂木】【脑蚀】【视奸】中的一张，也可以跳过。';
@@ -1390,6 +1394,10 @@
     }
   }
 
+  function serverNowMs() {
+    return Date.now() + clockOffset;
+  }
+
   function renderTimer() {
     if (!view || view.status === 'finished' || view.phase === 'over' || !view.deadline) {
       els.timerWrap.hidden = true;
@@ -1402,7 +1410,7 @@
       els.timerWrap.hidden = true;
       return;
     }
-    var remain = Math.max(0, deadline - Date.now());
+    var remain = Math.max(0, deadline - serverNowMs());
     var ratio = Math.min(1, remain / 25000);
     els.timerWrap.hidden = false;
     els.timerFill.style.width = (ratio * 100).toFixed(1) + '%';
@@ -1626,8 +1634,11 @@
     }
   }
 
-  function applyView(next, force) {
+  function applyView(next, force, serverNow) {
     if (!next) return;
+    if (typeof serverNow === 'number' && isFinite(serverNow)) {
+      clockOffset = serverNow - Date.now();
+    }
     if (view && next.version < view.version) return;
     var prev = view;
     var pendingSig = next.pending ? next.pending.type + ':' + next.pending.player : '';
@@ -1667,7 +1678,7 @@
       }
       return;
     }
-    applyView(res.data && res.data.game, false);
+    applyView(res.data && res.data.game, false, res.data && res.data.serverNow);
   }
 
   async function sendMove(move) {
@@ -1688,17 +1699,19 @@
     }
     selected = [];
     targetSeat = null;
-    applyView(res.data && res.data.game, true);
+    applyView(res.data && res.data.game, true, res.data && res.data.serverNow);
   }
 
   async function maybeTimeout() {
     if (busy || spectating() || !view || view.status !== 'active' || view.phase === 'over' || !view.deadline) return;
     var deadline = Date.parse(view.deadline);
-    if (!isFinite(deadline) || Date.now() < deadline + 400) return;
-    if (Date.now() - lastTimeoutAt < 3000) return;
-    lastTimeoutAt = Date.now();
+    if (!isFinite(deadline) || serverNowMs() < deadline + 400) return;
+    if (view.version === lastTimeoutVersion) return;
+    if (serverNowMs() - lastTimeoutAt < 3000) return;
+    lastTimeoutVersion = view.version;
+    lastTimeoutAt = serverNowMs();
     var res = await invokeApp({ action: 'move', gameId: gameId, move: { type: 'timeout' } });
-    if (!res.error && res.data && res.data.game) applyView(res.data.game, false);
+    if (!res.error && res.data && res.data.game) applyView(res.data.game, false, res.data.serverNow);
   }
 
   async function loadResult() {

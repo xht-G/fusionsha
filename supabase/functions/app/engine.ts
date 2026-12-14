@@ -36,6 +36,7 @@ export interface Player {
   id: string;
   accountId: string;
   name: string;
+  isBot?: boolean;
   seat: number;
   hp: number;
   maxHp: number;
@@ -72,6 +73,7 @@ export interface Duel {
   attack: Card;
   reply: Card | null;
   chain: number;
+  revealed: boolean;
   preRole: 'follow' | 'lead' | 'done';
   preDeclined: Record<string, boolean>;
   preCount: Record<string, number>;
@@ -100,7 +102,7 @@ export type Pending =
   | { type: 'gongzuotai'; player: number; options: string[] }
   | { type: 'sixiang'; player: number; target: number }
   | { type: 'dengdua'; player: number; target: number; viewedUid: string; options: string[] }
-  | { type: 'dying'; player: number; canHeal: boolean; canPotion: boolean; source: number | null }
+  | { type: 'dying'; player: number; canHeal: boolean; canPotion: boolean; source: number | null; foe?: number | null }
   | { type: 'discard'; player: number; limit: number }
   | { type: 'weapon'; player: number; options: Array<'zuolian' | 'youlian'>; basics: string[] }
   | { type: 'tax'; player: number }
@@ -163,6 +165,7 @@ export interface GameState {
   preTurnSeats: number[] | null;
   extraSeats: number[] | null;
   events: EventState[];
+  turnStartEventsSeq: number;
   settings: { naturalEvents: boolean; eventChance: number; truce: boolean; truceRounds: number };
   deferredGuitar: { seat: number; other: number } | null;
 }
@@ -489,12 +492,27 @@ function makeToken(state: GameState, id: 'gousheng' | 'danshengbinggun'): Card {
   };
 }
 
+// 座位号是绝对位置（玩家的固定身份）；相对位置一律经由 nextSeat/playersFrom 推算，
+// 便于以后加入换位机制时只改这里。
+function nextSeat(state: GameState, from: number, step = 1): number {
+  const total = state.players.length;
+  return ((from + step) % total + total) % total;
+}
+
+function playersFrom(state: GameState, from: number): Player[] {
+  const list: Player[] = [];
+  for (let step = 1; step < state.players.length; step += 1) {
+    const p = playerAt(state, nextSeat(state, from, step));
+    if (p) list.push(p);
+  }
+  return list;
+}
+
 function nextAliveSeat(state: GameState, from: number): number {
   const total = state.players.length;
   for (let step = 1; step <= total; step += 1) {
-    const seat = (from + step) % total;
-    const p = playerAt(state, seat);
-    if (p && p.alive) return seat;
+    const p = playerAt(state, nextSeat(state, from, step));
+    if (p && p.alive) return p.seat;
   }
   return from;
 }
@@ -519,17 +537,19 @@ function finishGame(state: GameState): void {
   log(state, winner ? `${winner.name} 成为最后的存活者。` : '对局结束。');
 }
 
-function eliminate(state: GameState, player: Player, source: Player | null = null): void {
+function eliminate(state: GameState, player: Player, source: Player | null = null, duelFoe: number | null = null): void {
   if (!player.alive) return;
   player.alive = false;
   player.hp = 0;
+  const foeQinggang = hasEquipped(state, player, 'qinggang');
   const looted = player.hand.slice();
   if (player.equipment) looted.push(player.equipment);
   if (player.offhand) looted.push(player.offhand);
   player.hand = [];
   player.equipment = null;
   player.offhand = null;
-  const scavenger = !!source && source !== player && source.alive && hasEquipped(state, source, 'cisheng');
+  const scavenger = !!source && source !== player && source.alive &&
+    hasEquipped(state, source, 'cisheng') && !(duelFoe === source.seat && foeQinggang);
   if (scavenger && source && looted.length) {
     source.hand.push(...looted);
     log(state, `${source.name} 的【次声波氢弹】夺走了 ${player.name} 的 ${looted.length} 张牌。`);
@@ -548,7 +568,8 @@ function eliminate(state: GameState, player: Player, source: Player | null = nul
   log(state, `${player.name} 被淘汰，获得第 ${player.placement} 名。`);
   for (const q of state.players) {
     if (!q.alive || q === player) continue;
-    if (!hasEquipped(state, q, 'xiaoye')) continue;
+    const active = hasEquipped(state, q, 'xiaoye') && !(duelFoe === q.seat && foeQinggang);
+    if (!active) continue;
     q.hp = q.maxHp;
     if (source === q) q.satiety = MAX_SATIETY;
     log(state, `${q.name} 的【笑靥】绽放：血量回满${source === q ? '，饱食度也回满' : ''}。`);
@@ -625,6 +646,16 @@ function chanceHit(chance: number): boolean {
   return random[0] / 0x100000000 < chance;
 }
 
+// 回合开始时先结算各类触发，之后才结算特殊事件到期与新事件生成。
+function settleTurnStartEvents(state: GameState): void {
+  if (state.turnStartEventsSeq === state.turnSeq) return;
+  state.turnStartEventsSeq = state.turnSeq;
+  expireEvents(state);
+  if (state.settings.naturalEvents && state.round > 2 && chanceHit(state.settings.eventChance)) {
+    triggerRandomEvent(state, '自然发生');
+  }
+}
+
 function applyErosion(state: GameState, player: Player, what: string): void {
   if (!player.alive || !eventActive(state, 'qinshi')) return;
   player.maxHp -= 1;
@@ -639,30 +670,33 @@ function applyErosion(state: GameState, player: Player, what: string): void {
   if (player.hp <= 0) beginDying(state, player, '【侵蚀】', false);
 }
 
-function beginDying(state: GameState, target: Player, reason: string, direct: boolean, source: Player | null = null): void {
+function beginDying(state: GameState, target: Player, reason: string, direct: boolean, source: Player | null = null, duelFoe: number | null = null): void {
   if (!target.alive) return;
   if (direct) {
     target.hp = 0;
     log(state, `${target.name} 被${reason}直接打入濒死。`);
   }
   if (target.hp > 0) return;
+  const foe = duelFoe;
   const frenzy = hasFrenzy(state, target);
   if (frenzy) {
     log(state, `${target.name} 在【剧烈搏动】下无法被救治，直接死亡。`);
-    eliminate(state, target, source);
+    eliminate(state, target, source, foe);
     return;
   }
   if (target.pebbleTurns > 0) {
     log(state, `${target.name} 受【鹅卵石】影响，濒死时直接死亡。`);
-    eliminate(state, target, source);
+    eliminate(state, target, source, foe);
     return;
   }
   if (eventActive(state, 'wenyi')) {
     log(state, `${target.name} 在【瘟疫】期间进入濒死，直接死亡。`);
-    eliminate(state, target, source);
+    eliminate(state, target, source, foe);
     return;
   }
-  const totem = eventActive(state, 'cibao') ? null : equipmentList(target).find((entry) => entry.card.id === 'tuteng');
+  const totem = equipActiveVs(state, target, foe, 'tuteng')
+    ? equipmentList(target).find((entry) => entry.card.id === 'tuteng')
+    : null;
   if (totem) {
     if (totem.slot === 'offhand') target.offhand = null;
     else target.equipment = null;
@@ -671,15 +705,15 @@ function beginDying(state: GameState, target: Player, reason: string, direct: bo
     log(state, `${target.name} 的【不死图腾】碎裂，血量回复至 4 点。`);
     return;
   }
-  if (!canHealHp(state, target)) {
+  if (equipActiveVs(state, target, foe, 'shile')) {
     log(state, `${target.name} 的【失乐园】令其无法以常规方式回血，直接死亡。`);
-    eliminate(state, target, source);
+    eliminate(state, target, source, foe);
     return;
   }
   const canHeal = target.satiety > 0;
   const canPotion = target.hand.some((c) => c.id === 'zhiliao');
   log(state, `${target.name} 进入濒死（血量 0）。`);
-  state.pending = { type: 'dying', player: target.seat, canHeal, canPotion, source: source ? source.seat : null };
+  state.pending = { type: 'dying', player: target.seat, canHeal, canPotion, source: source ? source.seat : null, foe };
   state.duel = null;
   state.deadline = deadlineIso();
 }
@@ -691,20 +725,21 @@ function dealDamage(
   reason: string,
   direct = false,
   source: Player | null = null,
-  inDuel = false
+  inDuel = false,
+  duelFoe: number | null = null
 ): void {
   if (!target.alive || amount <= 0) return;
-  const trueDamage = !!source && source !== target && source.alive && equipmentActive(state, source, target, 'cisheng');
+  const trueDamage = !!source && source !== target && source.alive && equipUsable(state, source, target, 'cisheng', inDuel);
   if (trueDamage) {
     log(state, `${source ? source.name : '对方'} 的【次声波氢弹】令本次伤害无法被减免或免疫。`);
-  } else if (hasEquipped(state, target, 'timi')) {
+  } else if (equipUsable(state, target, source, 'timi', inDuel)) {
     if (target.timiTurn === state.turnSeq) {
       log(state, `${target.name} 的【提米盔甲】已经挡下了本回合的第一次伤害，其余伤害被免疫。`);
       return;
     }
     target.timiTurn = state.turnSeq;
   }
-  if (!trueDamage && hasEquipped(state, target, 'shile')) {
+  if (!trueDamage && equipUsable(state, target, source, 'shile', inDuel)) {
     if (amount <= 2) {
       log(state, `${target.name} 的【失乐园】吸收了 ${amount} 点伤害。`);
       return;
@@ -712,25 +747,25 @@ function dealDamage(
     amount -= 1;
     log(state, `${target.name} 的【失乐园】减免了 1 点伤害。`);
   }
-  if (!trueDamage && hasEquipped(state, target, 'liutao')) amount -= 1;
+  if (!trueDamage && equipUsable(state, target, source, 'liutao', inDuel)) amount -= 1;
   if (amount <= 0) {
     log(state, `${target.name} 的装备抵挡了这次伤害。`);
     return;
   }
   target.hp = Math.max(0, target.hp - amount);
   log(state, `${target.name} 受到 ${amount} 点伤害（${reason}），剩余 ${target.hp} 点血量。`);
-  if (source && source.alive && source !== target && inDuel && hasEquipped(state, source, 'shile')) {
+  if (source && source.alive && source !== target && inDuel && equipUsable(state, source, target, 'shile', inDuel)) {
     const gained = Math.min(Math.max(0, amount - 1), source.maxHp - source.hp);
     if (gained > 0) {
       source.hp += gained;
       log(state, `${source.name} 的【失乐园】汲取了 ${gained} 点血量（${source.hp}/${source.maxHp}）。`);
     }
   }
-  if (hasEquipped(state, target, 'zuzhou') && target.hp > 0) {
+  if (equipUsable(state, target, source, 'zuzhou', inDuel) && target.hp > 0) {
     target.hp = 0;
     log(state, `${target.name} 的【诅咒之刃】反噬，立刻进入濒死。`);
   }
-  if (target.hp <= 0 || direct) beginDying(state, target, reason, direct, source);
+  if (target.hp <= 0 || direct) beginDying(state, target, reason, direct, source, duelFoe);
 }
 
 function healHp(target: Player, amount: number): number {
@@ -770,6 +805,29 @@ function equipmentActive(
   id: EquipId
 ): boolean {
   return hasEquipped(state, owner, id) && !hasEquipped(state, opponent, 'qinggang');
+}
+
+// 拼点中对方的【青钢剑】会令自己的装备失效；非拼点结算只看装备本身。
+function equipUsable(
+  state: GameState,
+  owner: Player | null | undefined,
+  other: Player | null | undefined,
+  id: EquipId,
+  inDuel: boolean
+): boolean {
+  return inDuel ? equipmentActive(state, owner, other, id) : hasEquipped(state, owner, id);
+}
+
+// 拼点伤害结算时按「对手是否装备青钢剑」判定装备，其他时候只看装备本身。
+function equipActiveVs(
+  state: GameState,
+  owner: Player | null | undefined,
+  foeSeat: number | null,
+  id: EquipId
+): boolean {
+  if (!owner) return false;
+  if (foeSeat === null) return hasEquipped(state, owner, id);
+  return equipmentActive(state, owner, playerAt(state, foeSeat), id);
 }
 
 function canHealHp(state: GameState, player: Player): boolean {
@@ -917,6 +975,7 @@ function resumeAfter(state: GameState, resume: ResumeKind): void {
   }
   const current = playerAt(state, state.turn);
   if (current && current.alive) {
+    settleTurnStartEvents(state);
     state.phase = 'play';
     setDeadline(state);
   } else {
@@ -943,10 +1002,6 @@ function beginTurn(state: GameState, seat: number, extra = false): void {
   state.reveal = null;
   state.preTurnSeats = null;
   state.extraSeats = null;
-  expireEvents(state);
-  if (state.settings.naturalEvents && state.round > 2 && chanceHit(state.settings.eventChance)) {
-    triggerRandomEvent(state, '自然发生');
-  }
   player.drawsUsed = 0;
   player.duelsUsed = 0;
   player.dueled = [];
@@ -971,9 +1026,8 @@ function beginTurn(state: GameState, seat: number, extra = false): void {
   }
   setDeadline(state);
   const seats: number[] = [];
-  for (let step = 1; step < state.players.length; step += 1) {
-    const other = playerAt(state, (seat + step) % state.players.length);
-    if (!other || !other.alive || other.seat === seat) continue;
+  for (const other of playersFrom(state, seat)) {
+    if (!other.alive || other.seat === seat) continue;
     if (other.hand.some((c) => PRE_TURN_IDS.includes(c.id as FunctionId))) seats.push(other.seat);
   }
   if (seats.length) {
@@ -1058,6 +1112,7 @@ function startMainTurn(state: GameState): void {
   log(state, `—— 第 ${state.round} 轮 · ${player.name} 的回合 ——`);
   if (gained > 0) log(state, `${player.name} 回复 ${gained} 点饱食度。`);
   else if (satGain === 0) log(state, `${player.name} 受【饥荒】影响，没有饱食度回复。`);
+  settleTurnStartEvents(state);
   offerTurnConvert(state, player);
 }
 
@@ -1092,9 +1147,8 @@ function afterTurnStart(state: GameState): void {
     return;
   }
   const seats: number[] = [];
-  for (let step = 1; step < state.players.length; step += 1) {
-    const other = playerAt(state, (player.seat + step) % state.players.length);
-    if (!other || !other.alive || !other.hand.some((c) => c.id === 'tprot')) continue;
+  for (const other of playersFrom(state, player.seat)) {
+    if (!other.alive || !other.hand.some((c) => c.id === 'tprot')) continue;
     seats.push(other.seat);
   }
   if (seats.length) {
@@ -1344,13 +1398,13 @@ function advanceNullify(state: GameState): void {
   const turnPlayer = playerAt(state, state.turn);
   const total = state.players.length;
   for (let step = 1; step <= total; step += 1) {
-    const seat = (res.nullifyFrom + step) % total;
+    const seat = nextSeat(state, res.nullifyFrom, step);
     const p = playerAt(state, seat);
     if (!p || !p.alive) continue;
     if (res.asked.includes(seat)) continue;
     if (seat === res.owner && !res.nullified) continue;
     if (!p.hand.some((c) => c.id === 'wuxie')) continue;
-    if (p !== turnPlayer && !p.jelly && equipmentActive(state, turnPlayer, p, 'langyabang')) {
+    if (p !== turnPlayer && !p.jelly && hasEquipped(state, turnPlayer, 'langyabang')) {
       log(state, `${turnPlayer ? turnPlayer.name : '对方'} 的【狼牙棒】阻止了 ${p.name} 打出【无懈可击】。`);
       continue;
     }
@@ -1664,6 +1718,7 @@ function startDuel(state: GameState, actor: Player, target: Player, card: Card):
     attack: card,
     reply: null,
     chain: 0,
+    revealed: false,
     preRole: 'follow',
     preDeclined: {},
     preCount: {},
@@ -1701,8 +1756,9 @@ function advanceWeapon(state: GameState): void {
     advancePreDuel(state);
     return;
   }
-  const hasLeft = hasEquipped(state, attacker, 'zuolian');
-  const hasRight = hasEquipped(state, attacker, 'youlian');
+  const defender = playerAt(state, duel.follow);
+  const hasLeft = equipmentActive(state, attacker, defender, 'zuolian');
+  const hasRight = equipmentActive(state, attacker, defender, 'youlian');
   const basics = attacker.hand.filter((c) => c.type === 'basic');
   const options: Array<'zuolian' | 'youlian'> = [];
   if (hasRight) options.push('youlian');
@@ -1750,7 +1806,7 @@ function advancePreDuel(state: GameState): void {
     return;
   }
   const used = duel.preCount[role] || 0;
-  const options = used >= 4 ? [] : preDuelOptions(state, duel, player, role);
+  const options = used >= 1 ? [] : preDuelOptions(state, duel, player, role);
   if (!options.length) {
     duel.preRole = role === 'follow' ? 'lead' : 'done';
     advancePreDuel(state);
@@ -1824,6 +1880,7 @@ function applyPreDuelCard(
 function startDuelResponse(state: GameState): void {
   const duel = state.duel;
   if (!duel) return;
+  duel.revealed = true;
   duel.chain += 1;
   if (duel.chain > 60) {
     log(state, '本次拼点过长，自动结束。');
@@ -1932,20 +1989,20 @@ function applyDuelHit(state: GameState, duel: Duel, follow: Player, lead: Player
     log(state, `${lead.name} 的【寒冰剑】防止了本次伤害。`);
   } else if (equipmentActive(state, lead, follow, 'modan')) {
     const victims: Player[] = [follow];
-    for (let step = 1; step <= state.players.length && victims.length < 3; step += 1) {
-      const q = playerAt(state, (follow.seat + step) % state.players.length);
-      if (q && q.alive && q !== follow && q !== lead) victims.push(q);
+    for (const q of playersFrom(state, follow.seat)) {
+      if (victims.length >= 3) break;
+      if (q.alive && q !== follow && q !== lead) victims.push(q);
     }
     log(state, `${lead.name} 的【魔弹】爆发，波及 ${victims.map((q) => q.name).join('、')}。`);
     victims.forEach((victim, index) => {
       if (!victim.alive) return;
-      dealDamage(state, victim, amount, `${logCard(duel.attack)}`, index === 0 && magnum, lead, true);
+      dealDamage(state, victim, amount, `${logCard(duel.attack)}`, index === 0 && magnum, lead, true, index === 0 ? lead.seat : null);
     });
     if (isDyingPending(state)) return;
     if (isOver(state)) return;
     if (follow.alive) markLeftClawHit(state, duel, follow);
   } else {
-    dealDamage(state, follow, amount, `${logCard(duel.attack)}`, magnum, lead, true);
+    dealDamage(state, follow, amount, `${logCard(duel.attack)}`, magnum, lead, true, lead.seat);
     if (isDyingPending(state)) return;
     if (isOver(state)) return;
     if (follow.alive) markLeftClawHit(state, duel, follow);
@@ -2009,7 +2066,7 @@ function duelShaResponse(state: GameState, actor: Player, card: Card): void {
   }
   swapDuelSides(duel);
   duel.attack = card;
-  dealDamage(state, actor, 1, '接杀', false, lead, true);
+  dealDamage(state, actor, 1, '接杀', false, lead, true, lead ? lead.seat : null);
   if (state.pending && state.pending.type === 'dying') return;
   if (state.phase === 'over') return;
   if (!actor.alive) {
@@ -2326,7 +2383,7 @@ function handlePendingMove(state: GameState, userId: string, move: Move): void {
       return;
     }
     log(state, `${actor.name} 放弃自救。`);
-    eliminate(state, actor, source);
+    eliminate(state, actor, source, pending.foe ?? null);
     if (state.phase !== 'over') resumeAfter(state, state.resume);
     return;
   }
@@ -2938,6 +2995,7 @@ export interface PublicSlot {
 export interface PublicPlayer {
   id: string;
   name: string;
+  isBot: boolean;
   seat: number;
   hp: number;
   maxHp: number;
@@ -2995,7 +3053,8 @@ export interface GameView {
   duel: {
     lead: number;
     follow: number;
-    attack: PublicCard;
+    attack: PublicCard | null;
+    attackHidden: boolean;
     reply: PublicCard | null;
     practiceBy: number | null;
     magnumBy: number | null;
@@ -3004,7 +3063,7 @@ export interface GameView {
     weapon: 'zuolian' | 'youlian' | null;
     weaponOwner: number | null;
     noShan: boolean;
-    attackPoint: number;
+    attackPoint: number | null;
   } | null;
   pending: PublicPending | null;
   basicCount: number;
@@ -3131,7 +3190,7 @@ function publicPending(state: GameState, pending: Pending): PublicPending {
 }
 
 export function createGame(
-  members: Array<{ id: string; accountId: string; name: string }>,
+  members: Array<{ id: string; accountId: string; name: string; isBot?: boolean }>,
   options?: { naturalEvents?: boolean; eventChance?: number; truce?: boolean; truceRounds?: number }
 ): GameState {
   if (members.length < 2 || members.length > 8) throw new Error('INVALID_PLAYER_COUNT');
@@ -3149,6 +3208,7 @@ export function createGame(
       id: m.id,
       accountId: m.accountId,
       name: m.name,
+      isBot: !!m.isBot,
       seat: index,
       hp: MAX_HP,
       maxHp: MAX_HP,
@@ -3199,6 +3259,7 @@ export function createGame(
     preTurnSeats: null,
     extraSeats: null,
     events: [],
+    turnStartEventsSeq: 0,
     settings,
     deferredGuitar: null
   };
@@ -3214,6 +3275,147 @@ export function createGame(
   return state;
 }
 
+/* ---------------- 人机 ---------------- */
+
+function botRespondCard(state: GameState, bot: Player): Card | null {
+  const duel = state.duel;
+  if (!duel) return null;
+  const lead = playerAt(state, duel.lead);
+  const point = duelAttackPoint(duel);
+  const noFang = duel.weapon === 'youlian' && duel.weaponOwner === duel.lead;
+  const noLimit = equipmentActive(state, bot, lead, 'shuidi');
+  const priority = (card: Card): number => (card.id === 'shan' ? 0 : card.id === 'fang' ? 1 : 2);
+  const valid = bot.hand.filter((c) => {
+    if (c.type !== 'basic') return false;
+    if (c.id === 'sha' && equipmentActive(state, bot, lead, 'modan')) return false;
+    if (c.id === 'shan' && duel.noShan) return false;
+    const isFang = c.id === 'fang' || (c.id === 'shan' && equipmentActive(state, bot, lead, 'tujidun'));
+    if (noFang && isFang) return false;
+    if (!noLimit && c.point <= point) {
+      const equalFang = isFang && duel.attack.id === 'sha' && c.point === point;
+      if (!equalFang) return false;
+    }
+    return true;
+  });
+  valid.sort((a, b) => priority(a) - priority(b) || a.point - b.point);
+  return valid[0] || null;
+}
+
+function botPendingMove(state: GameState, bot: Player, pending: Pending): Move {
+  if (pending.type === 'convert') {
+    return { type: 'convert', cardUid: pending.options[0] };
+  }
+  if (pending.type === 'dying') {
+    const action = pending.canPotion ? 'potion' : pending.canHeal ? 'heal' : 'giveup';
+    return { type: 'dying', action };
+  }
+  if (pending.type === 'nullify') return { type: 'nullify', use: false };
+  if (pending.type === 'preTurn') return { type: 'preTurn' };
+  if (pending.type === 'extra') return { type: 'extra' };
+  if (pending.type === 'weapon') return { type: 'weapon', weapon: null };
+  if (pending.type === 'tax') {
+    const card = bot.hand[bot.hand.length - 1];
+    return { type: 'tax', cardUid: card ? card.uid : undefined };
+  }
+  if (pending.type === 'hanbing') {
+    const target = playerAt(state, pending.target);
+    const entries = target ? entryCards(target) : [];
+    return { type: 'hanbing', cardUids: entries.slice(0, pending.need).map((e) => e.entry) };
+  }
+  if (pending.type === 'guitar') return { type: 'guitar' };
+  if (pending.type === 'preDuel') return { type: 'preDuel' };
+  if (pending.type === 'respond') {
+    const card = botRespondCard(state, bot);
+    return card ? { type: 'respond', cardUid: card.uid } : { type: 'respond' };
+  }
+  if (pending.type === 'continue') return { type: 'continue' };
+  if (pending.type === 'retake') return { type: 'retake' };
+  if (pending.type === 'discard') {
+    const pool = bot.hand.filter((c) => c.id !== 'gousheng')
+      .sort((a, b) => cardWeight(b) - cardWeight(a) || a.point - b.point);
+    const uids: string[] = [];
+    let weight = handWeight(bot.hand);
+    for (const card of pool) {
+      if (weight <= pending.limit) break;
+      weight -= cardWeight(card);
+      uids.push(card.uid);
+    }
+    return { type: 'discard', cardUids: uids };
+  }
+  if (pending.type === 'pickCard') {
+    const target = playerAt(state, pending.target);
+    if (!target) return { type: 'pickCard' };
+    if (target.hand.length) return { type: 'pickCard', index: 0 };
+    const entries = entryCards(target);
+    return entries.length ? { type: 'pickCard', entry: entries[0].entry } : { type: 'pickCard' };
+  }
+  if (pending.type === 'gongzuotai') return { type: 'gongzuotai', cardUid: pending.options[0] };
+  if (pending.type === 'sixiang') return { type: 'sixiang', suitFrom: SUIT_PAIRS[0][0], suitTo: SUIT_PAIRS[0][1] };
+  if (pending.type === 'dengdua') return { type: 'dengdua' };
+  return { type: 'end' };
+}
+
+function botPlayMove(state: GameState, bot: Player): Move {
+  if (bot.hp < bot.maxHp && bot.satiety > 0 && canHealHp(state, bot)) return { type: 'heal' };
+  const equip = bot.hand.find((c) => c.type === 'equipment');
+  if (equip) return { type: 'equip', cardUid: equip.uid };
+  const sha = bot.hand.find((c) => c.id === 'sha');
+  const canDuel = !!sha && !duelBlockReason(state, bot) &&
+    (bot.frenzy || bot.jelly || (bot.duelsUsed < 3));
+  if (canDuel) {
+    const targets = state.players
+      .filter((p) => p.alive && p.seat !== bot.seat && !bot.dueled.includes(p.seat) && canBeDuelTarget(state, p))
+      .sort((a, b) => a.hp - b.hp);
+    if (targets.length) return { type: 'duel', cardUid: sha!.uid, targetSeat: targets[0].seat };
+  }
+  const canDraw = bot.satiety > 0 &&
+    (bot.drawsUsed < 2 || bot.jelly || eventActive(state, 'fengrao')) &&
+    (!bot.noCraftNoSatDraw || bot.jelly);
+  if (canDraw) return { type: 'draw' };
+  return { type: 'end' };
+}
+
+export function hasBotActor(state: GameState): boolean {
+  if (state.phase === 'over') return false;
+  const seat = state.pending ? state.pending.player : state.phase === 'play' ? state.turn : -1;
+  if (seat < 0) return false;
+  const player = playerAt(state, seat);
+  return !!(player && player.isBot);
+}
+
+// 服务端驱动人机：一次请求里把连续属于人机的操作全部推进完。
+export function runBotTurns(state: GameState, maxSteps = 400): boolean {
+  let acted = false;
+  for (let step = 0; step < maxSteps; step += 1) {
+    if (state.phase === 'over') break;
+    const seat = state.pending ? state.pending.player : state.phase === 'play' ? state.turn : -1;
+    if (seat < 0) break;
+    const bot = playerAt(state, seat);
+    if (!bot || !bot.isBot) break;
+    let move: Move;
+    try {
+      move = state.pending ? botPendingMove(state, bot, state.pending) : botPlayMove(state, bot);
+    } catch (err) {
+      move = state.pending ? { type: 'respond' } : { type: 'end' };
+    }
+    try {
+      applyMove(state, bot.id, move);
+      acted = true;
+    } catch (err) {
+      // 兜底：按超时规则推进，保证人机不会把对局卡住
+      if (state.pending) {
+        handleTimeout(state, state.pending);
+      } else if (state.phase === 'play') {
+        endPlay(state);
+      } else {
+        break;
+      }
+      acted = true;
+    }
+  }
+  return acted;
+}
+
 function ensureState(state: GameState): void {
   const legacy = state as GameState & { event?: EventState | null };
   if (!Array.isArray(state.events)) {
@@ -3223,7 +3425,10 @@ function ensureState(state: GameState): void {
   if (!state.settings) state.settings = { naturalEvents: false, eventChance: DEFAULT_EVENT_CHANCE, truce: false, truceRounds: 1 };
   if (typeof state.settings.truce !== 'boolean') state.settings.truce = false;
   if (typeof state.settings.truceRounds !== 'number') state.settings.truceRounds = 1;
+  if (typeof state.turnStartEventsSeq !== 'number') state.turnStartEventsSeq = 0;
+  if (state.duel && typeof state.duel.revealed !== 'boolean') state.duel.revealed = true;
   for (const p of state.players) {
+    if (typeof p.isBot !== 'boolean') p.isBot = false;
     if (typeof p.maxHp !== 'number') p.maxHp = MAX_HP;
     if (typeof p.erosionLoss !== 'number') p.erosionLoss = 0;
   }
@@ -3261,6 +3466,7 @@ export function toGameView(
     players: state.players.map((p) => ({
       id: p.id,
       name: p.name,
+      isBot: !!p.isBot,
       seat: p.seat,
       hp: p.hp,
       maxHp: p.maxHp,
@@ -3282,20 +3488,24 @@ export function toGameView(
       hand: viewer ? viewer.hand.map(publicCard) : [],
       canAct
     },
-    duel: duel ? {
-      lead: duel.lead,
-      follow: duel.follow,
-      attack: publicCard(duel.attack),
-      reply: duel.reply ? publicCard(duel.reply) : null,
-      practiceBy: duel.practiceBy,
-      magnumBy: duel.magnumBy,
-      antimatterBy: duel.antimatterBy,
-      iceShield: Object.keys(duel.iceShield).filter((k) => duel.iceShield[k]).map((k) => Number(k)),
-      weapon: duel.weapon,
-      weaponOwner: duel.weaponOwner,
-      noShan: duel.noShan,
-      attackPoint: duelAttackPoint(duel)
-    } : null,
+    duel: duel ? (() => {
+      const attackVisible = duel.revealed || (!!viewer && viewer.seat === duel.lead);
+      return {
+        lead: duel.lead,
+        follow: duel.follow,
+        attack: attackVisible ? publicCard(duel.attack) : null,
+        attackHidden: !attackVisible,
+        reply: duel.reply ? publicCard(duel.reply) : null,
+        practiceBy: duel.practiceBy,
+        magnumBy: duel.magnumBy,
+        antimatterBy: duel.antimatterBy,
+        iceShield: Object.keys(duel.iceShield).filter((k) => duel.iceShield[k]).map((k) => Number(k)),
+        weapon: duel.weapon,
+        weaponOwner: duel.weaponOwner,
+        noShan: duel.noShan,
+        attackPoint: attackVisible ? duelAttackPoint(duel) : null
+      };
+    })() : null,
     pending: state.pending ? publicPending(state, state.pending) : null,
     basicCount: state.basicDeck.length,
     functionCount: state.functionDeck.length,

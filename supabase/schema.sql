@@ -157,6 +157,15 @@ create table if not exists public.room_players (
   unique (room_id, seat)
 );
 
+-- 房主放入的人机，开局后由服务端驱动
+create table if not exists public.room_bots (
+  room_id uuid not null references public.rooms(id) on delete cascade,
+  seat integer not null check (seat between 0 and 7),
+  name text not null check (char_length(name) between 1 and 12),
+  created_at timestamptz not null default now(),
+  primary key (room_id, seat)
+);
+
 create table if not exists public.chat_messages (
   id bigint generated always as identity primary key,
   room_id uuid references public.rooms(id) on delete cascade,
@@ -169,6 +178,7 @@ create table if not exists public.chat_messages (
 
 create index if not exists idx_chat_room_time on public.chat_messages (room_id, created_at desc);
 create index if not exists idx_room_players_room on public.room_players (room_id);
+create index if not exists idx_room_bots_room on public.room_bots (room_id);
 create index if not exists idx_rooms_status_time on public.rooms (status, created_at desc);
 
 create or replace function public.fill_chat_identity()
@@ -203,6 +213,7 @@ create trigger chat_fill_identity
 
 alter table public.rooms enable row level security;
 alter table public.room_players enable row level security;
+alter table public.room_bots enable row level security;
 alter table public.chat_messages enable row level security;
 
 drop policy if exists "rooms read" on public.rooms;
@@ -213,6 +224,11 @@ create policy "rooms read"
 drop policy if exists "room_players read" on public.room_players;
 create policy "room_players read"
   on public.room_players for select to authenticated
+  using (public.is_approved());
+
+drop policy if exists "room_bots read" on public.room_bots;
+create policy "room_bots read"
+  on public.room_bots for select to authenticated
   using (public.is_approved());
 
 drop policy if exists "chat read" on public.chat_messages;
@@ -355,7 +371,9 @@ begin
     raise exception 'ROOM_NOT_WAITING';
   end if;
 
-  select count(*) into v_count from public.room_players where room_id = room.id;
+  select (select count(*) from public.room_players where room_id = room.id)
+       + (select count(*) from public.room_bots where room_id = room.id)
+    into v_count;
   if v_count >= room.max_players then
     raise exception 'ROOM_FULL';
   end if;
@@ -364,6 +382,8 @@ begin
   from generate_series(0, room.max_players - 1) s
   where not exists (
     select 1 from public.room_players rp where rp.room_id = room.id and rp.seat = s
+  ) and not exists (
+    select 1 from public.room_bots rb where rb.room_id = room.id and rb.seat = s
   )
   order by s
   limit 1;
@@ -434,6 +454,83 @@ begin
 end;
 $$;
 
+create or replace function public.add_room_bot(p_room_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  room public.rooms;
+  v_count integer;
+  v_seat integer;
+  v_n integer := 1;
+begin
+  select * into room from public.rooms where id = p_room_id for update;
+  if not found then
+    raise exception 'ROOM_NOT_FOUND';
+  end if;
+  if room.host_id <> auth.uid() then
+    raise exception 'HOST_ONLY';
+  end if;
+  if room.status <> 'waiting' then
+    raise exception 'ROOM_NOT_WAITING';
+  end if;
+
+  select (select count(*) from public.room_players where room_id = room.id)
+       + (select count(*) from public.room_bots where room_id = room.id)
+    into v_count;
+  if v_count >= room.max_players then
+    raise exception 'ROOM_FULL';
+  end if;
+
+  select s into v_seat
+  from generate_series(0, room.max_players - 1) s
+  where not exists (
+    select 1 from public.room_players rp where rp.room_id = room.id and rp.seat = s
+  ) and not exists (
+    select 1 from public.room_bots rb where rb.room_id = room.id and rb.seat = s
+  )
+  order by s
+  limit 1;
+  if v_seat is null then
+    raise exception 'ROOM_FULL';
+  end if;
+
+  while exists (
+    select 1 from public.room_bots where room_id = room.id and name = '人机' || v_n
+  ) loop
+    v_n := v_n + 1;
+  end loop;
+
+  insert into public.room_bots (room_id, seat, name)
+  values (room.id, v_seat, '人机' || v_n);
+end;
+$$;
+
+create or replace function public.remove_room_bot(p_room_id uuid, p_seat integer)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  room public.rooms;
+begin
+  select * into room from public.rooms where id = p_room_id for update;
+  if not found then
+    return;
+  end if;
+  if room.host_id <> auth.uid() then
+    raise exception 'HOST_ONLY';
+  end if;
+  if room.status <> 'waiting' then
+    raise exception 'ROOM_NOT_WAITING';
+  end if;
+  delete from public.room_bots where room_id = p_room_id and seat = p_seat;
+end;
+$$;
+
 create or replace function public.admin_set_account_status(p_user_id uuid, p_status text)
 returns void
 language plpgsql
@@ -497,6 +594,7 @@ grant usage on schema public to anon, authenticated, service_role;
 grant select, update on public.profiles to authenticated;
 grant select on public.rooms to authenticated;
 grant select on public.room_players to authenticated;
+grant select on public.room_bots to authenticated;
 grant select, insert on public.chat_messages to authenticated;
 grant select on public.matches to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
@@ -521,6 +619,12 @@ begin
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'room_players'
   ) then
     alter publication supabase_realtime add table public.room_players;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'room_bots'
+  ) then
+    alter publication supabase_realtime add table public.room_bots;
   end if;
   if not exists (
     select 1 from pg_publication_tables
