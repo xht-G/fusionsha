@@ -595,6 +595,7 @@ grant select, update on public.profiles to authenticated;
 grant select on public.rooms to authenticated;
 grant select on public.room_players to authenticated;
 grant select on public.room_bots to authenticated;
+grant all on public.room_bots to service_role;
 grant select, insert on public.chat_messages to authenticated;
 grant select on public.matches to authenticated;
 grant usage, select on all sequences in schema public to authenticated;

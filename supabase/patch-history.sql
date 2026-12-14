@@ -65,6 +65,7 @@ create policy "room_bots read"
   using (public.is_approved());
 
 grant select on public.room_bots to authenticated;
+grant all on public.room_bots to service_role;
 
 create or replace function public.join_room(p_code text)
 returns uuid
