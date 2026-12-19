@@ -102,6 +102,8 @@
         <div class="hand-bar__head">
           <div class="hand-prompt" id="handPrompt">正在读取对局状态…</div>
           <div class="hand-actions">
+            <button class="btn btn--accent btn--sm" id="replayResultBtn" type="button" hidden>查看结算</button>
+            <a class="btn btn--ghost btn--sm" id="replayLobbyBtn" href="online.html" hidden>返回大厅</a>
             <button class="btn btn--accent btn--sm" id="endBtn" type="button" hidden>结束行动</button>
           </div>
         </div>
@@ -168,6 +170,7 @@
         <div class="stat-lite"><b id="resultPlayers">—</b><span>人数</span></div>
       </div>
       <div class="result__actions">
+        <button class="btn btn--ink" id="resultClose" type="button">查看战报</button>
         <a class="btn btn--accent" id="resultRoom" href="online.html">回到房间</a>
         <a class="btn btn--ghost" href="online.html">返回大厅</a>
       </div>
