@@ -21,6 +21,7 @@
   var clockOffset = 0;
   var resultShown = false;
   var resultTries = 0;
+  var sawActive = false;
   var pollTimer = 0;
   var seatViews = [];
   var seatLayoutSig = '';
@@ -125,7 +126,10 @@
     resultPlace: document.getElementById('resultPlace'),
     resultElo: document.getElementById('resultElo'),
     resultPlayers: document.getElementById('resultPlayers'),
-    resultRoom: document.getElementById('resultRoom')
+    resultRoom: document.getElementById('resultRoom'),
+    resultClose: document.getElementById('resultClose'),
+    replayResult: document.getElementById('replayResultBtn'),
+    replayLobby: document.getElementById('replayLobbyBtn')
   };
 
   function esc(value) { return O.escapeHtml(value); }
@@ -928,7 +932,7 @@
     var alert = false;
     var p = pendingMine() ? view.pending : null;
     if (view.status === 'finished' || view.phase === 'over') {
-      text = '对局已经结束，正在结算战绩。';
+      text = '对局回看 · 这局对局已经结束，你可以查看牌桌与战报。';
     } else if (view.you.seat < 0) {
       text = '你正在观战这局对局。';
     } else if (!myPlayer() || !myPlayer().alive) {
@@ -1418,6 +1422,12 @@
     els.timerText.textContent = (remain / 1000).toFixed(1) + 's';
   }
 
+  function renderReplayBar() {
+    var over = !!view && (view.status === 'finished' || view.phase === 'over');
+    els.replayResult.hidden = !over;
+    els.replayLobby.hidden = !over;
+  }
+
   function renderRoomBar() {
     els.chatForm.hidden = spectating();
     if (room) {
@@ -1443,6 +1453,7 @@
     renderLog();
     renderHand();
     renderActions();
+    renderReplayBar();
     renderTimer();
   }
 
@@ -1648,6 +1659,7 @@
       targetSeat = null;
     }
     var changed = !view || next.version !== view.version || next.phase !== view.phase || next.status !== view.status;
+    if (next.status === 'active' && next.phase !== 'over') sawActive = true;
     view = next;
     pruneSelection();
     render(force || changed);
@@ -1658,7 +1670,11 @@
     }
     renderRoomBar();
     loadRoom();
-    if (view.status === 'finished' || view.phase === 'over') showResult();
+    // 只有亲眼看着对局打完才自动弹结算；进入已结束的对局是回看，直接看牌桌与战报
+    if (view.status === 'finished' || view.phase === 'over') {
+      if (sawActive) showResult();
+      renderReplayBar();
+    }
   }
 
   async function pollView(silent) {
@@ -1742,16 +1758,23 @@
     els.resultSub.textContent = '战绩由服务端异步结算，稍后刷新个人主页即可看到。';
   }
 
+  function closeResult() {
+    els.overlay.hidden = true;
+    renderReplayBar();
+  }
+
   function showResult() {
-    if (resultShown) return;
+    var first = !resultShown;
     resultShown = true;
+    els.overlay.hidden = false;
+    renderReplayBar();
+    if (!first) return;
 
     var mine = myPlayer();
     var place = mine && mine.placement;
     var spec = spectating();
     var won = !spec && (view.winnerId === me.id || place === 1);
 
-    els.overlay.hidden = false;
     els.resultCard.classList.toggle('is-lose', !won);
     els.resultSeal.textContent = spec ? '观' : (won ? '胜' : '败');
     els.resultTitle.textContent = spec ? '这局对局已经结束' : (won ? '拿下这局啦' : '这局结束啦');
@@ -1865,6 +1888,8 @@
       sendMove({ type: 'equip', cardUid: card.uid });
     });
     els.end.addEventListener('click', function () { sendMove({ type: 'end' }); });
+    els.resultClose.addEventListener('click', closeResult);
+    els.replayResult.addEventListener('click', function () { showResult(); });
     els.play.addEventListener('click', function () {
       var card = selectedCard();
       if (!card) return;
