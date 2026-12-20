@@ -147,6 +147,7 @@
           '<div class="player-card__name">' + O.escapeHtml(profile.game_name || '玩家') +
             (mine ? '<span class="you-tag">你</span>' : '') +
             (host ? '<span class="host-tag">房主</span>' : '') +
+            O.achievementBadge(O.firstPinned(profile)) +
           '</div>' +
           '<div class="player-card__sub">@' + O.escapeHtml(profile.account_id || '') + '</div>' +
         '</div>' +
@@ -160,7 +161,7 @@
   async function loadRoom() {
     if (!roomId) { window.location.replace('online.html'); return; }
     var roomRes = await client.from('rooms')
-      .select('id, code, name, host_id, max_players, status, current_game_id, created_at, host:profiles!rooms_host_id_fkey(game_name, account_id, avatar_url)')
+      .select('id, code, name, host_id, max_players, status, current_game_id, created_at, host:profiles!rooms_host_id_fkey(game_name, account_id, avatar_url, pinned_achievements)')
       .eq('id', roomId)
       .maybeSingle();
     if (roomRes.error || !roomRes.data) {
@@ -171,7 +172,7 @@
     room = roomRes.data;
 
     var memberRes = await client.from('room_players')
-      .select('room_id, user_id, seat, ready, joined_at, profiles!room_players_user_id_fkey(game_name, account_id, avatar_url)')
+      .select('room_id, user_id, seat, ready, joined_at, profiles!room_players_user_id_fkey(game_name, account_id, avatar_url, pinned_achievements)')
       .eq('room_id', roomId)
       .order('seat');
     if (memberRes.error) {

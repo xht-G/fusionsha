@@ -21,13 +21,13 @@
         <span class="brand__mark" aria-hidden="true">融</span>
         <span class="brand__text">
           <span class="brand__name">融合杀</span>
-          <span class="brand__sub">个人主页</span>
+          <span class="brand__sub">2–8 人卡牌乱斗</span>
         </span>
       </a>
       <nav class="nav__links" aria-label="主导航">
         <a class="nav__link" href="index.html">大厅</a>
         <a class="nav__link" href="online.html">联机大厅</a>
-        <a class="nav__link" href="profile.html">个人主页</a>
+        <a class="nav__link" href="profile.html" aria-current="page">个人主页</a>
         <a class="nav__link" href="rules.html">规则</a>
       </nav>
       <div class="nav__right account-strip">
@@ -53,6 +53,7 @@
           <p class="profile-handle" id="profileHandle">@—</p>
           <p class="profile-bio" id="profileBio">这个人很神秘，还没有写简介。</p>
           <div class="profile-tags" id="profileTags"></div>
+          <div class="profile-pinned" id="profilePinned" hidden></div>
         </div>
       </div>
       <div class="profile-stats">
@@ -62,6 +63,19 @@
         <div><span>胜率</span><b id="statRate">—</b></div>
       </div>
     </div>
+
+    <section class="panel achievements-panel" id="achievementsPanel" aria-label="成就">
+      <div class="panel__head">
+        <h2 class="panel__title">成就</h2>
+        <span class="tag tag--soft" id="achievementSummary">读取中…</span>
+      </div>
+      <div class="panel__body">
+        <p class="ach-hint" id="achievementHint" hidden></p>
+        <div class="ach-grid" id="achievementList">
+          <div class="empty-box">正在读取成就…</div>
+        </div>
+      </div>
+    </section>
 
     <div class="profile-grid">
       <section class="panel">
@@ -156,6 +170,7 @@
   <script src="js/vendor/supabase.js"></script>
   <script src="js/site.js"></script>
   <script src="js/supabase-config.js"></script>
+  <script src="js/achievements.js"></script>
   <script src="js/online-common.js"></script>
   <script src="js/profile.js"></script>
 </body>

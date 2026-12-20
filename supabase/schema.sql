@@ -19,6 +19,7 @@ create table if not exists public.profiles (
   games integer not null default 0,
   wins integer not null default 0,
   losses integer not null default 0,
+  pinned_achievements text[] not null default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -76,7 +77,27 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- 普通用户只能改游戏名、简介、头像；审核状态、管理员、ELO、战绩不可自改。
+-- ------------------------------------------------------------
+-- 成就（只由 Edge Function / service role 写入）
+-- ------------------------------------------------------------
+create table if not exists public.player_achievements (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  achievement_id text not null check (achievement_id in ('chuchu', 'chaoyue', 'yimiao', 'heidong', 'diyu', 'nianzhang')),
+  achieved_at timestamptz not null default now(),
+  primary key (user_id, achievement_id)
+);
+
+alter table public.player_achievements enable row level security;
+
+drop policy if exists "player_achievements read" on public.player_achievements;
+create policy "player_achievements read"
+  on public.player_achievements for select to authenticated
+  using (public.is_approved());
+
+grant select on public.player_achievements to authenticated;
+grant all on public.player_achievements to service_role;
+
+-- 普通用户只能改游戏名、简介、头像与展示成就；审核状态、管理员、ELO、战绩不可自改。
 create or replace function public.protect_profile_fields()
 returns trigger
 language plpgsql
@@ -97,6 +118,22 @@ begin
     new.wins := old.wins;
     new.losses := old.losses;
     new.created_at := old.created_at;
+    new.pinned_achievements := coalesce(new.pinned_achievements, old.pinned_achievements, '{}'::text[]);
+    if cardinality(new.pinned_achievements) > 6 then
+      raise exception 'PINNED_LIMIT';
+    end if;
+    if (select count(distinct x) from unnest(new.pinned_achievements) x) <> cardinality(new.pinned_achievements) then
+      raise exception 'PINNED_DUPLICATE';
+    end if;
+    if exists (
+      select 1 from unnest(new.pinned_achievements) x
+      where not exists (
+        select 1 from public.player_achievements pa
+        where pa.user_id = old.id and pa.achievement_id = x
+      )
+    ) then
+      raise exception 'ACHIEVEMENT_NOT_OWNED';
+    end if;
   elsif auth.uid() <> old.id and not public.is_admin() then
     raise exception 'PROFILE_UPDATE_FORBIDDEN';
   end if;
@@ -124,7 +161,7 @@ create policy "profiles update own"
 
 -- 公开排行榜只暴露展示字段；不暴露账户 ID、简介、审核状态。
 create or replace view public.leaderboard as
-  select id, game_name, avatar_url, elo, games, wins
+  select id, game_name, avatar_url, elo, games, wins, pinned_achievements
   from public.profiles
   where status = 'approved'
   order by elo desc, wins desc, games asc;
@@ -598,6 +635,8 @@ grant select on public.room_bots to authenticated;
 grant all on public.room_bots to service_role;
 grant select, insert on public.chat_messages to authenticated;
 grant select on public.matches to authenticated;
+grant select on public.player_achievements to authenticated;
+grant all on public.player_achievements to service_role;
 grant usage, select on all sequences in schema public to authenticated;
 grant execute on all functions in schema public to authenticated;
 grant all on all tables in schema public to service_role;

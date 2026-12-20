@@ -942,16 +942,20 @@ img { max-width: 100%; display: block; }
 .catalog-card__name { font-size: 15px; font-weight: 700; }
 .catalog-card__tags { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .tag--set { background: #f0f1f4; color: #5c6470; }
-.tag--set-sanguo { background: #eef1f6; color: #4a5568; }
+.tag--set-sanguo-standard { background: #eef1f6; color: #4a5568; }
+.tag--set-sanguo-junzhang { background: #ecebf8; color: #504a94; }
 .tag--set-deadcells { background: #fdecec; color: #b5343a; }
 .tag--set-minecraft { background: #eaf4ea; color: #3f7a45; }
 .tag--set-projectmoon { background: #f1ecf9; color: #6a4599; }
 .tag--set-deltaforce { background: #e9f1ee; color: #2f6b57; }
-.tag--set-meme { background: #fff1e4; color: #a35a1f; }
+.tag--set-memepre { background: #fff1e4; color: #a35a1f; }
+.tag--set-memepost { background: #fdeaf2; color: #a63e73; }
 .tag--set-undertale { background: #eef0fb; color: #4a4d8f; }
 .tag--set-vocaloid { background: #eaf6f5; color: #1f7a76; }
 .tag--set-santi { background: #e8f1f4; color: #245563; }
-.tag--set-event { background: #fdf3e0; color: #96641d; }
+.tag--set-counterstrike { background: #fdece4; color: #b0532a; }
+.tag--set-event-good { background: #eaf5ea; color: #3f7a45; }
+.tag--set-event-bad { background: #fdeaea; color: #b5343a; }
 .tag--set-basic { background: #f0f1f4; color: #5c6470; }
 .tag--gold { background: #fdf1d9; color: #a06a17; }
 .catalog-card__effect { color: var(--muted); font-size: 12px; line-height: 1.7; }

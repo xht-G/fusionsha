@@ -91,6 +91,35 @@
     return '<span class="' + cls + '">' + escapeHtml(name.slice(0, 1)) + '</span>';
   }
 
+  function pinnedList(raw) {
+    if (Array.isArray(raw)) {
+      return raw.filter(function (id) { return typeof id === 'string' && id; });
+    }
+    if (typeof raw === 'string' && raw) {
+      var text = raw.trim();
+      if (text.charAt(0) === '{' && text.charAt(text.length - 1) === '}') {
+        return text.slice(1, -1).split(',')
+          .map(function (s) { return s.trim().replace(/^"|"$/g, ''); })
+          .filter(Boolean);
+      }
+    }
+    return [];
+  }
+
+  function firstPinned(profile) {
+    var list = pinnedList(profile && profile.pinned_achievements);
+    return list.length ? list[0] : '';
+  }
+
+  function achievementBadge(id) {
+    var A = window.SGAchievements;
+    if (!id || !A) return '';
+    var item = A.get ? A.get(id) : (A.byId && A.byId[id]);
+    if (!item) return '';
+    return '<span class="ach-badge ach-badge--' + item.tone + '" title="成就 · ' + escapeHtml(item.name) + '">' +
+      '<i class="ach-block" aria-hidden="true"></i>' + escapeHtml(item.name) + '</span>';
+  }
+
   function showConfigNotice(host) {
     if (!host) return;
     host.hidden = false;
@@ -268,6 +297,9 @@
     errorText: errorText,
     timeText: timeText,
     avatarHtml: avatarHtml,
+    pinnedList: pinnedList,
+    firstPinned: firstPinned,
+    achievementBadge: achievementBadge,
     showConfigNotice: showConfigNotice,
     currentUser: currentUser,
     getProfile: getProfile,

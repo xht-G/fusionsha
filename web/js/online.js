@@ -77,7 +77,8 @@
           '<h3 class="room-card__name">' + O.escapeHtml(room.name || (host.game_name || '未命名房间') + '的房间') + '</h3>' +
           '<div class="room-card__meta">' +
             '<span>房主 <b>' + O.escapeHtml(host.game_name || '未知') + '</b>' +
-              (host.account_id ? ' <small>@' + O.escapeHtml(host.account_id) + '</small>' : '') + '</span>' +
+              (host.account_id ? ' <small>@' + O.escapeHtml(host.account_id) + '</small>' : '') +
+              O.achievementBadge(O.firstPinned(host)) + '</span>' +
             '<span>' + count + ' / ' + room.max_players + ' 人</span>' +
             '<span>' + O.timeText(room.created_at) + '</span>' +
           '</div>' +
@@ -108,7 +109,7 @@
   async function loadRooms() {
     if (!client) return;
     var res = await client.from('rooms')
-      .select('id, code, name, host_id, max_players, status, current_game_id, created_at, host:profiles!rooms_host_id_fkey(game_name, account_id, avatar_url), room_players(count)')
+      .select('id, code, name, host_id, max_players, status, current_game_id, created_at, host:profiles!rooms_host_id_fkey(game_name, account_id, avatar_url, pinned_achievements), room_players(count)')
       .order('created_at', { ascending: false })
       .limit(60);
     if (res.error) {
@@ -174,7 +175,7 @@
   async function loadLeaderboard() {
     if (!leaderboard) return;
     var res = await client.from('leaderboard')
-      .select('id, game_name, avatar_url, elo, games, wins')
+      .select('id, game_name, avatar_url, elo, games, wins, pinned_achievements')
       .limit(8);
     if (res.error) {
       leaderboard.innerHTML = '<div class="empty-box">排行榜读取失败。</div>';
@@ -190,6 +191,7 @@
         '<span class="leader-row__rank">' + (index + 1) + '</span>' +
         O.avatarHtml({ game_name: row.game_name, avatar_url: row.avatar_url }, 'avatar avatar--xs') +
         '<span class="leader-row__name">' + O.escapeHtml(row.game_name) + '</span>' +
+        O.achievementBadge(O.firstPinned(row)) +
         '<b class="leader-row__elo">' + row.elo + '</b>' +
       '</a>';
     }).join('');

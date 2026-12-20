@@ -133,6 +133,8 @@
 .seat__avatar--blue { background: linear-gradient(145deg, #6e9bef, #4a72c9); }
 .seat__avatar--green { background: linear-gradient(145deg, #57b98b, #328c63); }
 .seat__avatar--amber { background: linear-gradient(145deg, #e8ab52, #c98428); }
+.seat__avatar--photo { background: #dfeaf6; overflow: hidden; padding: 0; }
+.seat__avatar--photo img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
 .seat__body { min-width: 0; flex: 1; }
 .seat__name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .seat__name {
@@ -422,6 +424,19 @@
 .event-chip--cibao i { color: #5f939e; }
 .event-chip--jihuang { border-color: #efdcd3; background: #fcf2ed; color: #a0522d; }
 .event-chip--jihuang i { color: #bd7c5c; }
+.event-chip--facai { border-color: #f0e2c6; background: #fdf7e9; color: #9a6a1c; }
+.event-chip--wuzhuang { border-color: #e2e8d3; background: #f3f7ec; color: #5b7a35; }
+.event-chip--wuzhuang i { color: #81995f; }
+.event-chip--chongzai { border-color: #e9dccf; background: #faf3ec; color: #8b5e34; }
+.event-chip--chongzai i { color: #ab8460; }
+.event-chip--dizhen { border-color: #e6d5c9; background: #fbf1ea; color: #9c4b2a; }
+.event-chip--dizhen i { color: #b87357; }
+.event-chip--benghuai { border-color: #e7d3e8; background: #faf1fa; color: #8b4a8f; }
+.event-chip--benghuai i { color: #a877ab; }
+.event-chip--baoluan { border-color: #f2d5d5; background: #fdeeee; color: #a83a3a; }
+.event-chip--baoluan i { color: #c47070; }
+.event-chip--bait { border-color: #d9e4f5; background: #f0f6fd; color: #35639c; }
+.event-chip--bait i { color: #6c8fbd; }
 .event-chip--truce { border-color: #e0e3e8; background: #f4f5f7; color: #5a606b; }
 .event-chip--truce i { color: #8d939d; }
 .duel-side { display: flex; flex-direction: column; gap: 2px; min-width: 58px; text-align: left; }

@@ -76,12 +76,15 @@ interface MemberRow {
   user_id: string;
   seat: number;
   ready: boolean;
-  profiles: { game_name: string; account_id: string } | Array<{ game_name: string; account_id: string }> | null;
+  profiles:
+    | { game_name: string; account_id: string; avatar_url?: string | null }
+    | Array<{ game_name: string; account_id: string; avatar_url?: string | null }>
+    | null;
 }
 
-function profileOf(member: MemberRow): { game_name: string; account_id: string } {
+function profileOf(member: MemberRow): { game_name: string; account_id: string; avatar_url?: string | null } {
   const raw = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles;
-  return raw || { game_name: '玩家', account_id: '' };
+  return raw || { game_name: '玩家', account_id: '', avatar_url: null };
 }
 
 async function finalizeGame(
@@ -146,6 +149,23 @@ async function finalizeGame(
     finished_at: new Date().toISOString()
   }).eq('id', roomId));
   await Promise.all(updates);
+
+  const achievementRows: Array<{ user_id: string; achievement_id: string }> = [];
+  for (const player of players) {
+    const earned = new Set<string>(['chuchu']);
+    for (const id of (Array.isArray(player.achievements) ? player.achievements : [])) earned.add(id);
+    for (const id of earned) achievementRows.push({ user_id: player.id, achievement_id: id });
+  }
+  if (achievementRows.length) {
+    try {
+      const { error } = await admin
+        .from('player_achievements')
+        .upsert(achievementRows, { onConflict: 'user_id,achievement_id', ignoreDuplicates: true });
+      if (error) console.error('achievement upsert failed', error);
+    } catch (err) {
+      console.error('achievement upsert failed', err);
+    }
+  }
 }
 
 Deno.serve(async (req) => {
@@ -183,7 +203,7 @@ Deno.serve(async (req) => {
 
     const { data: memberRows } = await admin
       .from('room_players')
-      .select('user_id, seat, ready, profiles!room_players_user_id_fkey(game_name, account_id)')
+      .select('user_id, seat, ready, profiles!room_players_user_id_fkey(game_name, account_id, avatar_url)')
       .eq('room_id', roomId)
       .order('seat');
     const members = (memberRows || []) as unknown as MemberRow[];
@@ -203,13 +223,13 @@ Deno.serve(async (req) => {
     const truce = body.truce === true || body.truce === 'true';
     const truceRoundsRaw = Number(body.truceRounds);
     const truceRounds = Number.isFinite(truceRoundsRaw) ? Math.min(9, Math.max(1, Math.round(truceRoundsRaw))) : 1;
-    const seats: Array<{ seat: number; member: { id: string; accountId: string; name: string; isBot: boolean } }> = [];
+    const seats: Array<{ seat: number; member: { id: string; accountId: string; name: string; isBot: boolean; avatarUrl: string | null } }> = [];
     for (const m of members) {
       const p = profileOf(m);
-      seats.push({ seat: m.seat, member: { id: m.user_id, accountId: p.account_id, name: p.game_name, isBot: false } });
+      seats.push({ seat: m.seat, member: { id: m.user_id, accountId: p.account_id, name: p.game_name, isBot: false, avatarUrl: p.avatar_url || null } });
     }
     for (const b of bots) {
-      seats.push({ seat: b.seat, member: { id: 'bot-' + b.seat, accountId: 'bot', name: b.name, isBot: true } });
+      seats.push({ seat: b.seat, member: { id: 'bot-' + b.seat, accountId: 'bot', name: b.name, isBot: true, avatarUrl: null } });
     }
     seats.sort((a, b) => a.seat - b.seat);
     const state = createGame(seats.map((s) => s.member), { naturalEvents, eventChance, truce, truceRounds });

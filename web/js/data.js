@@ -66,10 +66,10 @@
       name: '无懈可击',
       type: 'function',
       typeName: '功能牌',
-      set: '三国杀',
+      set: '三国杀-标准',
       count: 6,
       faces: [['♠', 'J'], ['♣', 'Q'], ['♥', 'K'], ['♦', 'A'], ['♠', '7'], ['♣', '8']],
-      effect: '当场上有功能牌即将生效时，你可打出此牌并令其失效；也可抵消另一张【无懈可击】，连续打出时效果逐张翻转。',
+      effect: '当场上有功能牌即将生效时，你可打出此牌并令其失效。',
       saying: '当然也是可以接无懈的'
     },
     {
@@ -77,10 +77,10 @@
       name: '过河拆桥',
       type: 'function',
       typeName: '功能牌',
-      set: '三国杀',
+      set: '三国杀-军争',
       count: 4,
       faces: [['♠', '3'], ['♣', '4'], ['♦', '5'], ['♥', '6']],
-      effect: '行动阶段，你可打出此牌，并弃置一名角色的一张牌。手牌只按牌背显示类别，无法看到点数。',
+      effect: '行动阶段，你可打出此牌，并弃置一名角色的一张牌。',
       saying: '你的牌太多了'
     },
     {
@@ -88,10 +88,10 @@
       name: '顺手牵羊',
       type: 'function',
       typeName: '功能牌',
-      set: '三国杀',
+      set: '三国杀-标准',
       count: 4,
       faces: [['♠', '9'], ['♣', '10'], ['♦', 'J'], ['♥', 'Q']],
-      effect: '行动阶段，你可打出此牌，并获得上家或下家（距离 1）的一张牌。手牌只按牌背显示类别。',
+      effect: '行动阶段，你可打出此牌，并获得上家或下家的一张牌。',
       saying: '顺手的事'
     },
     {
@@ -99,15 +99,15 @@
       name: '无中生有',
       type: 'function',
       typeName: '功能牌',
-      set: '三国杀',
+      set: '三国杀-标准',
       count: 4,
       faces: [['♥', '7'], ['♥', '8'], ['♦', '7'], ['♦', '8']],
-      effect: '行动阶段，你可打出此牌，摸一张基本牌和一张功能牌。',
+      effect: '行动阶段，你可打出此牌，摸两张功能牌。',
       saying: '再来一张'
     },
     {
       id: 'bingkai',
-      name: '冰铠甲',
+      name: '寒冰铠甲',
       type: 'function',
       typeName: '功能牌',
       set: 'DeadCells',
@@ -135,7 +135,7 @@
       set: 'Minecraft',
       count: 2,
       faces: [['♣', '8'], ['♦', '8']],
-      effect: '行动阶段打出，弃置一张基本牌，摸一张装备牌。',
+      effect: '行动阶段打出，弃置一张基本牌，摸取三张装备牌，随后弃置其中的两张。',
       saying: '展示动手能力',
     },
     {
@@ -146,7 +146,7 @@
       set: 'Minecraft',
       count: 3,
       faces: [['♥', '3'], ['♦', '4'], ['♥', '9']],
-      effect: '行动阶段或濒死时打出，回复 2 点血量，不超过血量上限。',
+      effect: '行动阶段时打出，回复 3 点血量。',
       saying: '瓜皮子是金子做的',
     },
     {
@@ -168,7 +168,7 @@
       set: 'DeadCells',
       count: 1,
       faces: [['♣', '4']],
-      effect: '行动阶段打出。场上血量与饱食度之和最高的其他玩家受到 5 点伤害；并列时优先选择手牌最多者。',
+      effect: '行动阶段打出。场上血量与饱食度之和最高的其他玩家受到 4 点伤害；并列时优先选择手牌最多者。',
       saying: '相信巨人的判断',
     },
     {
@@ -179,7 +179,7 @@
       set: 'ProjectMoon',
       count: 1,
       faces: [['♠', '7']],
-      effect: '其他玩家的行动阶段可打出。你获得一个额外回合；额外回合在当前回合结束后立即开始。',
+      effect: '其他玩家的行动阶段开始前可打出，你立刻获得一个完整的额外回合。',
       saying: '重新开始这一天',
     },
     {
@@ -201,7 +201,7 @@
       set: 'ProjectMoon',
       count: 2,
       faces: [['♣', '9'], ['♦', '3']],
-      effect: '行动阶段打出。接下来两个回合开始时各回复 2 点血量；效果结束前，你进入濒死时直接死亡。',
+      effect: '行动阶段打出。接下来两个你的回合开始时均回复 2 点血量；效果结束前，你进入濒死时结束该效果，并弃置所有手牌与装备。',
       saying: '铁索连环',
     },
     {
@@ -223,7 +223,7 @@
       set: 'DeltaForce',
       count: 2,
       faces: [['♥', '10'], ['♣', 'A']],
-      effect: '拼点前打出：若你先手，对方无法响应你打出的首张【杀】；若对方先手，声明一个点数，若对方手中没有该点数的【杀】，本次拼点失效。',
+      effect: '拼点前打出：若你先手，对方无法响应你打出的首张【杀】；若对方先手，你声明一个点数，对方需先打出一张该点数的【杀】，否则拼点失效。',
       saying: '单三严父来了',
     },
     {
@@ -242,7 +242,7 @@
       name: '巧乐兹',
       type: 'function',
       typeName: '功能牌',
-      set: 'Meme',
+      set: 'Meme-后现代',
       count: 1,
       faces: [['♥', 'K']],
       effect: '行动阶段，你可打出此牌，令自己的饱食度与血量回满；但若回合结束时你还有手牌，则你直接死亡。',
@@ -253,10 +253,10 @@
       name: '我要验牌',
       type: 'function',
       typeName: '功能牌',
-      set: 'Meme',
+      set: 'Meme-前现代',
       count: 2,
       faces: [['♠', '3'], ['♦', '9']],
-      effect: '行动阶段，你可打出此牌，并展示一名玩家的所有手牌。',
+      effect: '行动阶段你可打出此牌，并展示一名玩家的所有手牌，令其弃置其中所有点数大于 10 的牌。',
       saying: '牌没有问题'
     },
     {
@@ -264,7 +264,7 @@
       name: '拼好饭',
       type: 'function',
       typeName: '功能牌',
-      set: 'Meme',
+      set: 'Meme-后现代',
       count: 2,
       faces: [['♥', '4'], ['♣', '7']],
       effect: '行动阶段，你可打出此牌，令场上一名其他玩家与你同时回复 3 点饱食度。',
@@ -275,7 +275,7 @@
       name: '登dua郎',
       type: 'function',
       typeName: '功能牌',
-      set: 'Meme',
+      set: 'Meme-前现代',
       count: 1,
       faces: [['♣', '10']],
       effect: '行动阶段，你可打出此牌，选择场上一名玩家观看其一张手牌。此时你可打出一张【杀】，对该玩家造成对应伤害，并获得你观看的牌。',
@@ -286,7 +286,7 @@
       name: '诬告',
       type: 'function',
       typeName: '功能牌',
-      set: 'Meme',
+      set: 'Meme-后现代',
       count: 2,
       faces: [['♠', '6'], ['♦', 'J']],
       effect: '行动阶段，你可打出此牌，指定一名玩家弃置自己所有手牌，随后摸等量的基本牌。',
@@ -311,7 +311,7 @@
       set: 'Undertale',
       count: 2,
       faces: [['♥', '5'], ['♠', '3']],
-      effect: '行动阶段，你可打出此牌，等概率触发：泡面，回复 1 点饱食度；干吃，回复 3 点饱食度。',
+      effect: '行动阶段，你可打出此牌，等概率触发：泡面，回复 1 点饱食度；干吃，回复 4 点饱食度。',
       saying: '干吃也很美味'
     },
     {
@@ -322,7 +322,7 @@
       set: 'Undertale',
       count: 2,
       faces: [['♦', '10'], ['♥', '2']],
-      effect: '行动阶段，你可打出此牌，令自己回复 2 点血量，随后将一张【单身冰棍】置入任意一名玩家（包括自己）的手牌。',
+      effect: '行动阶段，你可打出此牌，令自己回复 2 点血量。随后你选择一名玩家（包括自己），将一张【单身冰棍】置入其手牌。',
       saying: '旺旺碎冰冰来的'
     },
     {
@@ -357,7 +357,7 @@
       set: '三体',
       count: 1,
       faces: [['♠', '8']],
-      effect: '拼点前打出。本次拼点中，你打出的所有黑桃【杀】均视为造成 3 点伤害。',
+      effect: '拼点前打出。本次拼点中，你打出的所有黑桃【杀】点数均 +2。',
       saying: '失去兽性，失去一切'
     },
     {
@@ -379,7 +379,7 @@
       set: '三体',
       count: 2,
       faces: [['♣', '2'], ['♦', '10']],
-      effect: '行动阶段打出，令包括你在内的任意一名玩家，本回合中某种花色的手牌均视为另一种花色。',
+      effect: '行动阶段打出，可选择包括你在内的任意一名玩家，本回合中某种花色的手牌均视为另一种花色。',
       saying: '水是剧毒的'
     },
     {
@@ -434,8 +434,107 @@
       set: 'Vocaloid',
       count: 1,
       faces: [['♣', '3']],
-      effect: '行动阶段打出，令自己血量回满；本回合中你的行动不会失效且不受限制，但回合结束时需要弃置所有手牌。',
+      effect: '行动阶段打出，令自己血量回满；本回合中你的所有行动不会被失效且不受限制，但回合结束时需要弃置所有手牌。',
       saying: '像水母脑袋，空空'
+    },
+    {
+      id: 'youerdan',
+      name: '诱饵弹',
+      type: 'function',
+      typeName: '功能牌',
+      set: 'CounterStrike',
+      count: 2,
+      faces: [['♣', '6'], ['♥', '3']],
+      effect: '你指定一个人，从现在起直至你的下个回合开始，所有拼点的目标只能是他。其他每名玩家回合内可以失去 1 点饱食度此限制在本回合失效。',
+      saying: '滚木'
+    },
+    {
+      id: 'shanguangdan',
+      name: '闪光弹',
+      type: 'function',
+      typeName: '功能牌',
+      set: 'CounterStrike',
+      count: 2,
+      faces: [['♠', 'Q'], ['♦', '3']],
+      effect: '拼点前打出，若对方为先手，则你获得先手；若你为先手，则对方不可响应你打出的这张【杀】。',
+      saying: '滚木'
+    },
+    {
+      id: 'xitishi',
+      name: '吸铁石',
+      type: 'function',
+      typeName: '功能牌',
+      set: 'Meme-前现代',
+      count: 2,
+      faces: [['♣', 'A'], ['♦', '2']],
+      effect: '行动阶段你可打出此牌，令一个人向你发起拼点。',
+      saying: '滚木'
+    },
+    {
+      id: 'yingbinjiu',
+      name: '迎宾酒',
+      type: 'function',
+      typeName: '功能牌',
+      set: 'Meme-前现代',
+      count: 2,
+      faces: [['♥', 'K'], ['♣', '5']],
+      effect: '行动阶段你可打出此牌，令本回合受伤 +1，但其它回复量均 +2（饱食度回血除外）。',
+      saying: '滚木'
+    },
+    {
+      id: 'tieshankao',
+      name: '铁山靠',
+      type: 'function',
+      typeName: '功能牌',
+      set: 'Meme-前现代',
+      count: 2,
+      faces: [['♠', '2'], ['♦', '6']],
+      effect: '拼点前打出，拼点时你以杀接杀时改为让对方受一点伤害。',
+      saying: '滚木'
+    },
+    {
+      id: 'jitang',
+      name: '鸡汤',
+      type: 'function',
+      typeName: '功能牌',
+      set: 'Meme-前现代',
+      count: 2,
+      faces: [['♥', '6'], ['♠', '4']],
+      effect: '拼点前打出，你声明此牌是否有毒。拼点结束后，该牌对失败方生效：若为毒汤，则其受 2 点真实伤害，并跳过其下个回合；否则回复两点饱食度。',
+      saying: '滚木'
+    },
+    {
+      id: 'bingliangcunduan',
+      name: '兵粮寸断',
+      type: 'function',
+      typeName: '功能牌',
+      set: '三国杀-军争',
+      count: 2,
+      faces: [['♠', 'K'], ['♣', '4']],
+      effect: '令场上某名玩家下个回合开始时不再回复饱食度。',
+      saying: '滚木'
+    },
+    {
+      id: 'kurou',
+      name: '苦肉',
+      type: 'function',
+      typeName: '功能牌',
+      set: '三国杀-军争',
+      count: 2,
+      faces: [['♥', '8'], ['♣', '6']],
+      effect: '扣一点血，摸四张基础牌。',
+      saying: '滚木'
+    },
+    {
+      id: 'taoyuanjieyi',
+      name: '桃园结义',
+      type: 'function',
+      typeName: '功能牌',
+      set: '三国杀-标准',
+      count: 1,
+      faces: [['♥', 'A']],
+      effect: '全场所有人回复 2 点血，摸 2 张基础牌。',
+      saying: '滚木'
     }
   ];
 
@@ -445,7 +544,7 @@
       name: '青钢剑',
       type: 'equipment',
       typeName: '装备牌',
-      set: '三国杀',
+      set: '三国杀-军争',
       count: 3,
       faces: [['♠', 'A'], ['♠', '2'], ['♣', 'K']],
       effect: '拼点时令对方装备失效。',
@@ -456,7 +555,7 @@
       name: '寒冰剑',
       type: 'equipment',
       typeName: '装备牌',
-      set: '三国杀',
+      set: '三国杀-标准',
       count: 3,
       faces: [['♠', '4'], ['♣', '5'], ['♣', '6']],
       effect: '若你赢得拼点，可选择防止最终伤害生效，改为弃置对手两张牌；对手牌数不足则少弃。',
@@ -464,18 +563,18 @@
     },
     {
       id: 'zuolian',
-      name: '左镰刀爪',
+      name: '巨镰左爪',
       type: 'equipment',
       typeName: '装备牌',
       set: 'DeadCells',
       count: 1,
       faces: [['♦', '6']],
-      effect: '可与右镰刀爪同时装备。以此爪发起拼点前须弃两张基本牌；你打出的【杀】点数至少视为 J。若本次拼点令对方受伤，对方下个行动阶段跳过。',
+      effect: '可与右镰刀爪同时装备。以此爪发起拼点前须弃两张基本牌；你打出的【杀】点数至少视为 J。若本次拼点胜利，对方下个行动阶段跳过。',
       saying: '左镰伤害高',
     },
     {
       id: 'youlian',
-      name: '右镰刀爪',
+      name: '巨镰右爪',
       type: 'equipment',
       typeName: '装备牌',
       set: 'DeadCells',
@@ -503,7 +602,7 @@
       set: 'DeadCells',
       count: 1,
       faces: [['♣', 'K']],
-      effect: '拼点中你造成的伤害恒为 5。你受到伤害后立刻进入濒死。',
+      effect: '拼点中你造成的基础伤害恒为 5。你受到伤害后立刻进入濒死。',
       saying: '众神激怒了你',
     },
     {
@@ -514,7 +613,7 @@
       set: 'Minecraft',
       count: 2,
       faces: [['♥', 'J'], ['♦', 'J']],
-      effect: '你进入濒死时，弃置此牌并将血量回复至 4 点。',
+      effect: '你进入濒死时，弃置此牌并将血量回复至 4 点，并获得四张基础牌，一张功能牌。',
       saying: '超越生死',
     },
     {
@@ -536,7 +635,7 @@
       set: 'ProjectMoon',
       count: 1,
       faces: [['♦', 'Q']],
-      effect: '你无法以常规方式恢复血量。受到不大于 2 点的伤害时将其吸收；大于 2 点时减免 1 点。拼点中你造成 X 点伤害后回复 X-1 点血量。',
+      effect: '你无法以常规方式恢复血量。受到不大于 2 点的伤害时将其吸收；大于 2 点时减免 1 点。拼点中你造成 X 点伤害后回复 X-1 点血量。当受到【直接进入濒死】词条的作用时，改为受 2 点真实伤害。',
       saying: '起来吧我的仆从，欢唱着迎接我的到来'
     },
     {
@@ -599,10 +698,10 @@
       name: '钢管',
       type: 'equipment',
       typeName: '装备牌',
-      set: 'Meme',
+      set: 'Meme-后现代',
       count: 1,
       faces: [['♣', 'J']],
-      effect: '当它被装备或被弃置时，场上除你以外的所有人弃置所有基本牌。你在拼点中每打出一张【杀】，对方都需要弃置一张手牌。',
+      effect: '当它被弃置时，场上除你以外的所有人弃置所有基础牌。你在拼点中每打出一张【防】，对方都需要弃置一张手牌。',
       saying: '钢管落地'
     },
     {
@@ -624,7 +723,7 @@
       set: '三体',
       count: 1,
       faces: [['♠', '5']],
-      effect: '你的伤害均为真实伤害，无视减伤与免疫效果；你获得被你杀死的人的所有牌，包括装备。',
+      effect: '你的伤害均为真实伤害，无视减伤与免疫效果；你获得被你杀死的人的所有手牌。',
       saying: '没关系的，都一样'
     },
     {
@@ -646,7 +745,7 @@
       set: 'Vocaloid',
       count: 2,
       faces: [['♣', 'A'], ['♠', '6']],
-      effect: '你赢得拼点时，可弃置自己手牌中点数和不小于 16 的任意张牌，令场上发生一件特殊事件。',
+      effect: '你在拼点中胜利时，可弃置自己手牌中点数和不小于 16 的任意张牌，令场上发生一件特殊事件。',
       saying: '用这双手，拨出残缺染了锈迹的弦音'
     },
     {
@@ -659,6 +758,105 @@
       faces: [['♥', '2']],
       effect: '在你的回合中，其他玩家打出的功能牌均失效。',
       saying: '如果风降临在春天，请与我相见'
+    },
+    {
+      id: 'nugefu',
+      name: '内格夫',
+      type: 'equipment',
+      typeName: '装备牌',
+      set: 'CounterStrike',
+      count: 1,
+      faces: [['♠', 'K']],
+      effect: '你可选择让自己下回合无法拼点，本回合所有基础牌均可当【杀】打出。',
+      saying: '滚木'
+    },
+    {
+      id: 'chaidanqi',
+      name: '拆弹器',
+      type: 'equipment',
+      typeName: '装备牌',
+      set: 'CounterStrike',
+      count: 1,
+      faces: [['♣', 'Q']],
+      effect: '当有功能牌即将生效时，你可弃置点数之和至少为 13 的一个基础牌集合，令其失效。',
+      saying: '滚木'
+    },
+    {
+      id: 'shamozhiying',
+      name: '沙漠之鹰',
+      type: 'equipment',
+      typeName: '装备牌',
+      set: 'CounterStrike',
+      count: 1,
+      faces: [['♠', 'J']],
+      effect: '你 1~10 的【杀】均只有 1 点伤害，但 JQK 有 5 点伤害。拼点时不能使打出的牌连续两张都是【杀】。',
+      saying: '滚木'
+    },
+    {
+      id: 'dianjiqiang',
+      name: '电击枪',
+      type: 'equipment',
+      typeName: '装备牌',
+      set: 'CounterStrike',
+      count: 1,
+      faces: [['♦', 'A']],
+      effect: '拼点前打出，拼点时你只能使用一张杀；若你拼点胜利，则令对方进入濒死，并可弃置其装备或所有非基础手牌。',
+      saying: '滚木'
+    },
+    {
+      id: 'dayun',
+      name: '大运',
+      type: 'equipment',
+      typeName: '装备牌',
+      set: 'Meme-后现代',
+      count: 1,
+      faces: [['♣', 'K']],
+      effect: '拼点胜利时，你可选择令你造成的最终基础伤害为 X（X = W/4，向下取整），W 为你当前手牌权重，随后弃置权重和至少为 X 的一些牌。',
+      saying: '滚木'
+    },
+    {
+      id: 'wodedaodun',
+      name: '我的刀盾',
+      type: 'equipment',
+      typeName: '装备牌',
+      set: 'Meme-后现代',
+      count: 1,
+      faces: [['♦', '8']],
+      effect: '拼点打出【防】后，你可选择视为立刻打出一张等点数的【杀】。',
+      saying: '滚木'
+    },
+    {
+      id: 'renwangdun',
+      name: '仁王盾',
+      type: 'equipment',
+      typeName: '装备牌',
+      set: '三国杀-军争',
+      count: 1,
+      faces: [['♣', '10']],
+      effect: '拼点时，对方不能打出梅花【杀】。',
+      saying: '滚木'
+    },
+    {
+      id: 'muniuluma',
+      name: '木牛流马',
+      type: 'equipment',
+      typeName: '装备牌',
+      set: '三国杀-军争',
+      count: 1,
+      faces: [['♦', '5']],
+      effect: '你的弃牌权重上限增加 2X，X为你的饱食度。',
+      saying: '滚木'
+    },
+    {
+      id: 'zhugelianu',
+      name: '诸葛连弩',
+      type: 'equipment',
+      typeName: '装备牌',
+      set: '三国杀-标准',
+      count: 1,
+      faces: [['♣', 'A']],
+      effect: '你每回合对每名玩家拼点次数上限 +1。',
+      saying: '滚木'
     }
   ];
 
@@ -668,7 +866,7 @@
       name: '丰饶',
       type: 'event',
       typeName: '特殊事件',
-      set: '基础事件-1',
+      set: '基础事件-良性',
       count: 0,
       rounds: 1,
       durationLabel: '持续一轮',
@@ -681,7 +879,7 @@
       name: '侵蚀',
       type: 'event',
       typeName: '特殊事件',
-      set: '基础事件-1',
+      set: '基础事件-恶性',
       count: 0,
       rounds: 2,
       durationLabel: '持续两轮',
@@ -694,7 +892,7 @@
       name: '治安',
       type: 'event',
       typeName: '特殊事件',
-      set: '基础事件-1',
+      set: '基础事件-良性',
       count: 0,
       rounds: 2,
       durationLabel: '持续两轮',
@@ -707,7 +905,7 @@
       name: '瘟疫',
       type: 'event',
       typeName: '特殊事件',
-      set: '基础事件-1',
+      set: '基础事件-恶性',
       count: 0,
       rounds: 1,
       durationLabel: '持续一轮',
@@ -720,7 +918,7 @@
       name: '磁暴',
       type: 'event',
       typeName: '特殊事件',
-      set: '基础事件-1',
+      set: '基础事件-良性',
       count: 0,
       rounds: 2,
       durationLabel: '持续两轮',
@@ -733,13 +931,91 @@
       name: '饥荒',
       type: 'event',
       typeName: '特殊事件',
-      set: '基础事件-1',
+      set: '基础事件-恶性',
       count: 0,
       rounds: 2,
       durationLabel: '持续两轮',
       suit: '◇',
       rankLabel: '2轮',
       effect: '持续两轮。玩家回合开始时不再有饱食度回复。'
+    },
+    {
+      id: 'facai',
+      name: '发财',
+      type: 'event',
+      typeName: '特殊事件',
+      set: '基础事件-良性',
+      count: 0,
+      rounds: 2,
+      durationLabel: '持续两轮',
+      suit: '◇',
+      rankLabel: '2轮',
+      effect: '持续两轮，回合开始时摸两张基础牌。'
+    },
+    {
+      id: 'wuzhuang',
+      name: '武装',
+      type: 'event',
+      typeName: '特殊事件',
+      set: '基础事件-良性',
+      count: 0,
+      rounds: 1,
+      durationLabel: '持续一轮',
+      suit: '◇',
+      rankLabel: '1轮',
+      effect: '持续一轮，回合开始时，从牌堆摸一张装备。'
+    },
+    {
+      id: 'chongzai',
+      name: '虫灾',
+      type: 'event',
+      typeName: '特殊事件',
+      set: '基础事件-良性',
+      count: 0,
+      rounds: 2,
+      durationLabel: '持续两轮',
+      suit: '◇',
+      rankLabel: '2轮',
+      effect: '持续两轮，弃牌阶段，你的权重上限变为原本的一半。'
+    },
+    {
+      id: 'dizhen',
+      name: '地震',
+      type: 'event',
+      typeName: '特殊事件',
+      set: '基础事件-恶性',
+      count: 0,
+      rounds: 1,
+      durationLabel: '持续一轮',
+      suit: '◇',
+      rankLabel: '1轮',
+      effect: '持续一轮，回合结束时，玩家会随机失去一些手牌，与自己的装备。'
+    },
+    {
+      id: 'benghuai',
+      name: '崩坏',
+      type: 'event',
+      typeName: '特殊事件',
+      set: '基础事件-恶性',
+      count: 0,
+      rounds: 1,
+      durationLabel: '持续一轮',
+      suit: '◇',
+      rankLabel: '1轮',
+      effect: '持续一轮，当有人打出牌时，该牌会随机变成一张同类型的牌；若不合法，则视为不操作。'
+    },
+    {
+      id: 'baoluan',
+      name: '暴乱',
+      type: 'event',
+      typeName: '特殊事件',
+      set: '基础事件-恶性',
+      count: 0,
+      rounds: 1,
+      durationLabel: '持续一轮',
+      suit: '◇',
+      rankLabel: '1轮',
+      effect: '持续一轮，拼点次数无限制。'
     }
   ];
 
@@ -798,14 +1074,14 @@
     if (card.id === 'pinhaofan') return '饱食';
     if (card.id === 'dengdua') return '夺牌';
     if (card.id === 'wugao') return '换牌';
-    if (card.id === 'gangguan') return '弃基';
+    if (card.id === 'gangguan') return '弃基础';
     if (card.id === 'danshengbinggun') return '饱食';
     if (card.id === 'zhailongpaomian') return '随机';
     if (card.id === 'qinglvbinggun') return '回血';
     if (card.id === 'gousheng') return '自摸';
     if (card.id === 'shenqi') return '塞牌';
     if (card.id === 'timi') return '免伤';
-    if (card.id === 'fanwuzi') return '3 伤';
+    if (card.id === 'fanwuzi') return '点数+2';
     if (card.id === 'yinlibo') return '事件';
     if (card.id === 'sixiang') return '换花色';
     if (card.id === 'heiyu') return '免战';
@@ -817,6 +1093,24 @@
     if (card.id === 'shuimubing') return '回满';
     if (card.id === 'jita') return '触发事件';
     if (card.id === 'langyabang') return '封功能';
+    if (card.id === 'youerdan') return '诱饵';
+    if (card.id === 'shanguangdan') return '夺先';
+    if (card.id === 'xitishi') return '强制拼点';
+    if (card.id === 'yingbinjiu') return '增伤';
+    if (card.id === 'tieshankao') return '反伤';
+    if (card.id === 'jitang') return '毒汤';
+    if (card.id === 'bingliangcunduan') return '断粮';
+    if (card.id === 'kurou') return '卖血';
+    if (card.id === 'taoyuanjieyi') return '结义';
+    if (card.id === 'nugefu') return '万杀';
+    if (card.id === 'chaidanqi') return '拆弹';
+    if (card.id === 'shamozhiying') return '重狙';
+    if (card.id === 'dianjiqiang') return '电击';
+    if (card.id === 'dayun') return '重卡';
+    if (card.id === 'wodedaodun') return '盾反';
+    if (card.id === 'renwangdun') return '禁梅杀';
+    if (card.id === 'muniuluma') return '扩上限';
+    if (card.id === 'zhugelianu') return '连弩';
     return '';
   }
 

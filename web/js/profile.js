@@ -7,6 +7,9 @@
   var targetId = O.qs('id');
   var own = false;
   var target = null;
+  var earned = {};
+  var pinned = [];
+  var pinSaving = false;
 
   function toast(message) {
     if (window.SG) SG.toast(message);
@@ -36,6 +39,8 @@
     document.getElementById('profileTags').innerHTML =
       (profile.is_admin ? '<span class="tag tag--red">管理员</span>' : '') +
       '<span class="tag tag--soft">' + (own ? '本人' : '玩家') + '</span>';
+    pinned = O.pinnedList(profile.pinned_achievements);
+    renderPinned();
 
     var editPanel = document.getElementById('editPanel');
     editPanel.hidden = !own;
@@ -49,21 +54,142 @@
   async function loadTarget() {
     var id = targetId || session.user.id;
     var res = await client.from('profiles')
-      .select('id, account_id, game_name, bio, avatar_url, status, is_admin, elo, games, wins, losses, created_at')
+      .select('id, account_id, game_name, bio, avatar_url, status, is_admin, elo, games, wins, losses, created_at, pinned_achievements')
       .eq('id', id)
       .maybeSingle();
     if (res.error || !res.data) {
       document.getElementById('profileName').textContent = '找不到这位玩家';
       document.getElementById('profileBio').textContent = '资料不存在，或者还没有通过审核。';
+      document.getElementById('achievementList').innerHTML = '<div class="empty-box">暂无成就信息。</div>';
+      document.getElementById('achievementSummary').textContent = '不可见';
       return;
     }
     if (res.data.status !== 'approved' && res.data.id !== session.user.id) {
       document.getElementById('profileName').textContent = '资料暂不可见';
       document.getElementById('profileBio').textContent = '这位玩家的账号还在审核中。';
+      document.getElementById('achievementList').innerHTML = '<div class="empty-box">暂无成就信息。</div>';
+      document.getElementById('achievementSummary').textContent = '不可见';
       return;
     }
     renderProfile(res.data);
-    await loadMatches(res.data.id);
+    await Promise.all([loadMatches(res.data.id), loadAchievements(res.data.id)]);
+  }
+
+  function renderPinned() {
+    var host = document.getElementById('profilePinned');
+    if (!host) return;
+    var badges = pinned.map(function (id) { return O.achievementBadge(id); }).filter(Boolean);
+    if (!badges.length) {
+      host.innerHTML = '';
+      host.hidden = true;
+      return;
+    }
+    host.innerHTML = '<span class="profile-pinned__label">已挂成就</span>' + badges.join('');
+    host.hidden = false;
+  }
+
+  function renderAchievements() {
+    var A = window.SGAchievements;
+    var host = document.getElementById('achievementList');
+    var summary = document.getElementById('achievementSummary');
+    if (!host || !A) return;
+    var earnedCount = 0;
+    host.innerHTML = A.list.map(function (item) {
+      var got = !!earned[item.id];
+      if (got) earnedCount += 1;
+      var order = pinned.indexOf(item.id);
+      var action = '';
+      if (got && own) {
+        action = '<button class="ach-card__btn' + (order >= 0 ? ' is-on' : '') + '" type="button" data-pin="' + item.id + '">' +
+          (order >= 0 ? '已挂载 · 第 ' + (order + 1) + ' 位（点击取消）' : '挂到主页') +
+        '</button>';
+      } else if (got) {
+        action = order >= 0
+          ? '<span class="ach-card__state is-pinned">已挂在主页 · 第 ' + (order + 1) + ' 位</span>'
+          : '';
+      }
+      if (!got) {
+        return '<article class="ach-card ach-card--locked">' +
+          '<span class="ach-card__block" aria-hidden="true"></span>' +
+          '<div class="ach-card__body">' +
+            '<div class="ach-card__name">' + O.escapeHtml(item.name) + '</div>' +
+            '<span class="ach-card__state">未达成</span>' +
+          '</div>' +
+        '</article>';
+      }
+      return '<article class="ach-card ach-card--' + item.tone + '">' +
+        '<span class="ach-card__block" aria-hidden="true"></span>' +
+        '<div class="ach-card__body">' +
+          '<div class="ach-card__name">' + O.escapeHtml(item.name) +
+            '<span class="ach-card__color">' + O.escapeHtml(item.color) + '</span>' +
+          '</div>' +
+          '<p class="ach-card__desc">' + O.escapeHtml(item.desc) + '</p>' +
+          '<span class="ach-card__meta">' + (earned[item.id] ? O.timeText(earned[item.id]) + ' 达成' : '已达成') + '</span>' +
+          action +
+        '</div>' +
+      '</article>';
+    }).join('');
+    if (summary) summary.textContent = '已达成 ' + earnedCount + ' / ' + A.list.length;
+    var hint = document.getElementById('achievementHint');
+    if (hint) {
+      hint.hidden = !own;
+      hint.textContent = '已获得的成就可以挂到个人主页上，最多 6 个；排在第一位的那一个会显示在排行榜和房间的玩家名字后面。';
+    }
+    renderPinned();
+  }
+
+  async function loadAchievements(userId) {
+    var host = document.getElementById('achievementList');
+    var res = await client.from('player_achievements')
+      .select('achievement_id, achieved_at')
+      .eq('user_id', userId);
+    if (res.error) {
+      if (host) host.innerHTML = '<div class="empty-box">成就读取失败，稍后刷新试试。</div>';
+      var summary = document.getElementById('achievementSummary');
+      if (summary) summary.textContent = '读取失败';
+      return;
+    }
+    earned = {};
+    (res.data || []).forEach(function (row) { earned[row.achievement_id] = row.achieved_at || ''; });
+    pinned = pinned.filter(function (id) { return !!earned[id]; });
+    renderAchievements();
+  }
+
+  document.getElementById('achievementList').addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-pin]');
+    if (!btn || !own || pinSaving) return;
+    var id = btn.getAttribute('data-pin');
+    if (!earned[id]) return;
+    var next = pinned.slice();
+    var idx = next.indexOf(id);
+    if (idx >= 0) {
+      next.splice(idx, 1);
+    } else {
+      if (next.length >= 6) { toast('最多只能挂 6 个成就，先取消一个吧'); return; }
+      next.push(id);
+    }
+    savePinned(next);
+  });
+
+  async function savePinned(next) {
+    pinSaving = true;
+    var res = await client.from('profiles')
+      .update({ pinned_achievements: next })
+      .eq('id', session.user.id);
+    pinSaving = false;
+    if (res.error) {
+      var text = (res.error.message || '') + ' ' + (res.error.details || '') + ' ' + (res.error.hint || '');
+      if (text.indexOf('PINNED_LIMIT') >= 0) toast('最多只能挂 6 个成就');
+      else if (text.indexOf('ACHIEVEMENT_NOT_OWNED') >= 0) toast('还没有达成这个成就，不能挂载');
+      else if (text.indexOf('PINNED_DUPLICATE') >= 0) toast('不能重复挂载同一个成就');
+      else toast('成就挂载没有保存成功，稍后试试');
+      return;
+    }
+    pinned = next;
+    if (target) target.pinned_achievements = next;
+    O.clearProfileCache();
+    renderAchievements();
+    toast(next.length ? '主页成就已更新' : '已取消全部挂载成就');
   }
 
   async function loadMatches(userId) {
