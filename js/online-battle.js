@@ -44,22 +44,30 @@
     zhian: '期间不能进行拼点',
     wenyi: '每名玩家回合开始时扣除 1 点血量；期间进入濒死的玩家直接死亡',
     cibao: '场上所有装备牌失效；期间打出的所有功能牌失效',
-    jihuang: '玩家回合开始时不再有饱食度回复'
+    jihuang: '玩家回合开始时不再有饱食度回复',
+    facai: '回合开始时摸两张基础牌',
+    wuzhuang: '回合开始时从牌堆摸一张装备',
+    chongzai: '弃牌阶段，手牌权重上限变为原本的一半',
+    dizhen: '回合结束时，玩家随机失去一些手牌与自己的装备',
+    benghuai: '当有人打出牌时，该牌随机变成一张同类型的牌；若不合法，则视为不操作',
+    baoluan: '拼点次数无限制'
   };
 
   var PRE_TURN_IDS = ['jingtangmu', 'naoshi', 'shijian'];
+  var PRE_DUEL_ONLY_IDS = ['bingkai', 'dunpai', 'fanwuzi', 'lianlian', 'shanguangdan', 'tieshankao', 'jitang'];
   var OWNER_ONLY = [
     'wuzhong', 'liliang', 'gongzuotai', 'zhiliao', 'dangao', 'juren', 'julie',
     'eluan', 'qiaolezi', 'heiyu', 'yinlibo', 'danshengbinggun', 'zhailongpaomian',
-    'gousheng', 'shuimubing'
+    'gousheng', 'shuimubing', 'yingbinjiu', 'kurou', 'taoyuanjieyi'
   ];
-  var TARGET_OTHER = ['guohe', 'shunshou', 'yanpai', 'dengdua', 'wugao', 'pinhaofan'];
-  var TARGET_ANY = ['qinglvbinggun', 'shenqi', 'sixiang'];
+  var TARGET_OTHER = ['guohe', 'shunshou', 'yanpai', 'dengdua', 'wugao', 'pinhaofan', 'youerdan', 'xitishi'];
+  var TARGET_ANY = ['qinglvbinggun', 'shenqi', 'sixiang', 'bingliangcunduan'];
   var SUIT_PAIRS = [['♠', '♥'], ['♠', '♦'], ['♣', '♥'], ['♣', '♦'], ['♥', '♦'], ['♦', '♠']];
   var WEAPON_FX = [
-    '青钢剑', '寒冰剑', '左镰刀爪', '右镰刀爪', '突击盾', '诅咒之刃', '不死图腾', '重锤',
+    '青钢剑', '寒冰剑', '巨镰左爪', '巨镰右爪', '突击盾', '诅咒之刃', '不死图腾', '重锤',
     '失乐园', '笑靥', '魔弹', 'AWM', 'G18', '六套', '钢管', '提米盔甲', '次声波氢弹',
-    '水滴', '无名歌者的吉他', '狼牙棒'
+    '水滴', '无名歌者的吉他', '狼牙棒',
+    '内格夫', '拆弹器', '沙漠之鹰', '电击枪', '大运', '我的刀盾', '仁王盾', '木牛流马', '诸葛连弩'
   ];
 
   var els = {
@@ -172,18 +180,25 @@
       BRAIN_EROSION: '中了【脑蚀】，本回合无法整备或消耗饱食度摸牌。',
       TARGET_REQUIRED: '请先选择一个目标。',
       TARGET_INVALID: '这个目标不合法。',
-      TARGET_BLOCKED: '对方处于【黑域】，不能发起拼点。',
+      TARGET_BLOCKED: '对方处于【黑域】或【内格夫】禁拼状态，不能成为拼点目标。',
       TARGET_NOT_NEIGHBOR: '【顺手牵羊】只能对左右相邻的玩家使用。',
       TARGET_NO_CARD: '对方手里没有牌。',
+      TARGET_NO_SHA: '对方手里没有【杀】，无法用【吸铁石】令其发起拼点。',
       NO_TARGET: '没有可以指定的人。',
       DUEL_LIMIT: '本回合出杀次数已经用完。',
       DUEL_BLOCKED: '当前不能发起拼点。',
       TRUCE_BLOCKED: '开局休战期间不能进行需要选定目标的行动。',
-      TARGET_ALREADY_DUELED: '本回合已经对这名玩家出过杀了。',
+      TARGET_ALREADY_DUELED: '本回合已经对这名玩家出过杀了（【诸葛连弩】可对同一目标拼点两次）。',
+      BAIT_RESTRICTED: '受【诱饵弹】影响，本回合拼点只能以诱饵目标为目标。',
+      NO_BAIT: '场上没有生效的【诱饵弹】。',
+      BAIT_OFF_USED: '本回合已经解除过【诱饵弹】的限制了。',
+      RENWANG_BLOCKED: '受【仁王盾】影响，不能打出梅花【杀】。',
+      SHA_LIMIT: '受【电击枪】影响，本回合拼点中只能使用一张【杀】。',
+      SHA_STREAK: '受【沙漠之鹰】影响，拼点中不能连续打出两张【杀】。',
       NOT_SHA: '发起拼点必须使用【杀】。',
       NOT_FUNCTION: '这张牌不是功能牌。',
       WUXIE_ONLY_RESPONSE: '【无懈可击】只能在功能牌结算时打出。',
-      TPROT_ONLY_REACTION: '【T公司协议】只能在回合开始时打出。',
+      TPROT_ONLY_REACTION: '【T公司协议】只能在其他玩家的行动阶段开始前打出。',
       PRETURN_ONLY: '这张牌只能在回合开始前打出。',
       PREDUEL_ONLY: '这张牌只能在拼点前打出。',
       WRONG_PRETURN_CARD: '这张牌不能在回合前打出。',
@@ -194,15 +209,15 @@
       CRAFT_MATERIAL_INVALID: '【狗剩】不能用来整备。',
       CRAFT_PAIR_INVALID: '整备需要两张基本牌或两张功能牌。',
       NOT_EQUIPMENT: '这张牌不是装备牌。',
-      FANG_BLOCKED: '受【右镰刀爪】影响，不能以【防】响应。',
+      FANG_BLOCKED: '受【巨镰右爪】影响，不能以【防】响应。',
       SHAN_BLOCKED: '受【突击盾】影响，本次拼点不能出【闪】。',
       SHA_BLOCKED: '受【魔弹】影响，不能以【杀】接【杀】。',
       WEAPON_REQUIRED: '请先处理镰刀爪的选择。',
       WEAPON_NOT_OPTION: '这把镰刀爪现在不能使用。',
-      WRONG_PAY_COUNT: '【左镰刀爪】需要弃置两张基本牌。',
+      WRONG_PAY_COUNT: '请选择需要弃置的牌（【巨镰左爪】需弃置两张基本牌）。',
       TAX_REQUIRED: '受【钢管】影响，请先弃置一张手牌。',
       HANBING_REQUIRED: '请先处理【寒冰剑】。',
-      WRONG_PICK_COUNT: '选择的牌太多了。',
+      WRONG_PICK_COUNT: '选择的牌数量不符合要求。',
       GUITAR_REQUIRED: '请先处理【无名歌者的吉他】。',
       GUITAR_SUM_LOW: '吉他需要弃置点数合计至少 16 的牌。',
       CARD_NOT_OPTION: '请选择提示里允许的牌。',
@@ -217,6 +232,14 @@
       EXTRA_REQUIRED: '请先决定是否使用 T公司协议。',
       DYING_REQUIRED: '濒死时必须先处理自救。',
       NOTHING_TO_NULLIFY: '没有可以抵消的效果。',
+      DEFUSE_REQUIRED: '请先处理【拆弹器】的选择。',
+      NOTHING_TO_DEFUSE: '没有可以拆除的效果。',
+      DEFUSE_SUM_LOW: '【拆弹器】需要弃置点数合计至少 13 的基本牌。',
+      TASER_REQUIRED: '请先处理【电击枪】的选择。',
+      DAODUN_REQUIRED: '请先处理【我的刀盾】的选择。',
+      DAYUN_REQUIRED: '请先处理【大运】的选择。',
+      DAYUN_WEIGHT_LOW: '【大运】弃置的牌权重合计不足 X。',
+      DECLARE_REQUIRED: '打出【鸡汤】前请先声明是否有毒。',
       NOT_IN_DUEL: '当前没有拼点。',
       VERSION_CONFLICT: '状态刚刚更新，正在同步…'
     };
@@ -295,9 +318,9 @@
     if (!card || card.type !== 'function') return '';
     var mine = myPlayer();
     if (card.id === 'wuxie') return '【无懈可击】只能在功能牌结算时打出';
-    if (card.id === 'tprot') return '【T公司协议】只能在其他玩家的行动阶段打出';
+    if (card.id === 'tprot') return '【T公司协议】只能在其他玩家的行动阶段开始前打出';
     if (PRE_TURN_IDS.indexOf(card.id) >= 0) return '【' + card.name + '】只能在某名玩家的回合开始前打出';
-    if (['bingkai', 'dunpai', 'fanwuzi', 'lianlian'].indexOf(card.id) >= 0) {
+    if (PRE_DUEL_ONLY_IDS.indexOf(card.id) >= 0) {
       return '【' + card.name + '】只能在拼点前打出';
     }
     if (card.id === 'gongzuotai' && !(view.you.hand || []).some(function (c) { return c.type === 'basic'; })) {
@@ -307,6 +330,13 @@
       return '手牌中的【狗剩】已满 8 张，不能再打出';
     }
     if (card.id === 'zhiliao' && mine && mine.hp >= (mine.maxHp || 6)) return '血量已满，无需使用【治疗药水】';
+    if (card.id === 'xitishi') {
+      var lock = duelLockText(mine);
+      if (lock) return lock;
+      if (!(view.you.hand || []).some(function (c) { return c.id === 'sha'; })) {
+        return '手里没有【杀】，无法使用【吸铁石】';
+      }
+    }
     return '';
   }
 
@@ -318,10 +348,28 @@
     return !!(view && (view.events || []).some(function (e) { return e.id === id; }));
   }
 
-  function duelLockText() {
+  function duelLockText(p) {
     if (eventOn('zhian')) return '【治安】期间不能发起拼点';
+    var who = p || myPlayer();
+    if (who && who.statuses && who.statuses.indexOf('禁拼') >= 0) return '受【内格夫】影响，本回合不能进行拼点';
     if (truceLeft() > 0) return '开局休战：余 ' + truceLeft() + ' 轮';
     return '';
+  }
+
+  function nugefuAsSha() {
+    return !!(view && view.you && view.you.nugefuAsSha);
+  }
+
+  function isDuelSource(card) {
+    if (!card) return false;
+    if (card.id === 'sha') return true;
+    if (card.id === 'xitishi') return true;
+    return !!(nugefuAsSha() && card.type === 'basic');
+  }
+
+  function baitBlockedSeat() {
+    if (!view || !view.bait || view.bait.lifted) return null;
+    return view.bait.seat;
   }
 
   function targetLocked(card) {
@@ -405,9 +453,11 @@
     if (selected.length !== 1) return '';
     var card = selectedCard();
     if (!card) return '';
-    var kind = card.id === 'sha' ? 'other' : (card.type === 'function' ? functionTargetKind(card.id) : '');
+    var kind = card.id === 'sha' ? 'other'
+      : (card.type === 'basic' && nugefuAsSha() ? 'other'
+        : (card.type === 'function' ? functionTargetKind(card.id) : ''));
     if ((kind === 'other' || kind === 'any') && truceLeft() > 0) return '';
-    if (kind === 'other' && card.id === 'sha' && eventOn('zhian')) return '';
+    if (kind === 'other' && isDuelSource(card) && duelLockText()) return '';
     return kind;
   }
 
@@ -417,7 +467,14 @@
     var kind = targetKind();
     if (!kind || !player || !player.alive) return false;
     if (kind === 'any') return true;
-    return !isMine(player);
+    if (isMine(player)) return false;
+    var card = selectedCard();
+    if (isDuelSource(card)) {
+      if (player.statuses && player.statuses.indexOf('禁拼') >= 0) return false;
+      var baitSeat = baitBlockedSeat();
+      if (baitSeat !== null && player.seat !== baitSeat) return false;
+    }
+    return true;
   }
 
   function isFangCard(card) {
@@ -446,9 +503,18 @@
         if (p.noFang && isFangCard(card)) return false;
         if (p.noShan && card.id === 'shan') return false;
         if (p.noSha && card.id === 'sha') return false;
+        if (card.id === 'sha') {
+          if (p.noClubSha && card.suit === '♣') return false;
+          if (p.noShaLimit || p.noShaStreak) return false;
+        }
         return true;
       }
-      if (p.type === 'continue') return card.id === 'sha' && card.point > (p.threshold || 0);
+      if (p.type === 'continue') {
+        if (card.id !== 'sha' || card.point <= (p.threshold || 0)) return false;
+        if (p.noClubSha && card.suit === '♣') return false;
+        if (p.noShaLimit || p.noShaStreak) return false;
+        return true;
+      }
       if (p.type === 'convert') return card.type === 'basic' && (p.options || []).indexOf(card.uid) >= 0;
       if (p.type === 'retake') {
         return card.id === 'shan' && !p.noShan && (p.noLimit || card.point > (p.threshold || 0));
@@ -461,11 +527,12 @@
       if (p.type === 'weapon') return (p.basics || []).indexOf(card.uid) >= 0;
       if (p.type === 'tax') return true;
       if (p.type === 'guitar') return (p.options || []).indexOf(card.uid) >= 0;
+      if (p.type === 'defuse' || p.type === 'dayun') return (p.options || []).indexOf(card.uid) >= 0;
       return false;
     }
     if (view.phase === 'play' && view.turn === view.you.seat) {
       if (card.id === 'sha') return !duelLockText();
-      if (card.type === 'function' && isPlayableFunction(card.id)) return !targetLocked(card);
+      if (card.type === 'function' && isPlayableFunction(card.id)) return !targetLocked(card) && !functionBlockReason(card);
       if (card.type === 'basic' || card.type === 'equipment') return true;
       return false;
     }
@@ -480,17 +547,20 @@
       if (p.type === 'retake') return '夺先';
       if (p.type === 'preDuel') return '拼点前';
       if (p.type === 'preTurn') return '回合前';
-      if (p.type === 'gongzuotai') return '整备';
+      if (p.type === 'gongzuotai') return p.stage === 'discard' ? '弃置' : '整备';
       if (p.type === 'dengdua') return '夺牌';
       if (p.type === 'discard') return card.id === 'gousheng' ? '' : '弃置';
       if (p.type === 'convert') return (p.options || []).indexOf(card.uid) >= 0 ? '变牌' : '';
       if (p.type === 'weapon') return '支付';
       if (p.type === 'tax') return '弃置';
       if (p.type === 'guitar') return '弃置';
+      if (p.type === 'defuse') return '拆弹';
+      if (p.type === 'dayun') return '大运';
       return '';
     }
     if (view.phase === 'play' && view.turn === view.you.seat) {
-      if (card.id === 'sha') return eventOn('zhian') ? '治安中' : (truceLeft() > 0 ? '休战中' : '出杀');
+      if (card.id === 'sha') return eventOn('zhian') ? '治安中' : (duelLockText() ? '禁拼中' : (truceLeft() > 0 ? '休战中' : '出杀'));
+      if (card.type === 'basic' && nugefuAsSha()) return duelLockText() ? '禁拼中' : (truceLeft() > 0 ? '休战中' : '出杀');
       if (card.type === 'function' && isPlayableFunction(card.id)) return targetLocked(card) ? '休战中' : '打出';
       if (card.type === 'equipment') return '装备';
       if (card.type === 'basic' || card.type === 'function') return '整备';
@@ -542,11 +612,16 @@
         var card = findCard(uid);
         return card && card.id !== 'gousheng';
       });
-    } else if (p && p.type === 'guitar') {
+    } else if (p && (p.type === 'guitar' || p.type === 'defuse' || p.type === 'dayun')) {
       selected = selected.filter(function (uid) {
         var card = findCard(uid);
         return card && cardUsable(card);
       });
+    } else if (p && p.type === 'gongzuotai' && p.stage === 'discard') {
+      selected = selected.filter(function (uid) {
+        return (p.options || []).indexOf(uid) >= 0;
+      });
+      if (selected.length > (p.need || 2)) selected = selected.slice(-(p.need || 2));
     } else {
       if (selected.length > 2) selected = selected.slice(-2);
       if (selected.length === 2) {
@@ -677,7 +752,11 @@
       }).join('') + '</div>'
       : '';
 
-    return '<div class="seat__avatar seat__avatar--' + tone + '"><span>' + esc(initial) + '</span></div>' +
+    var avatarHtml = p.avatarUrl
+      ? '<div class="seat__avatar seat__avatar--photo"><img src="' + esc(p.avatarUrl) + '" alt="' + esc(p.name) + '"></div>'
+      : '<div class="seat__avatar seat__avatar--' + tone + '"><span>' + esc(initial) + '</span></div>';
+
+    return avatarHtml +
       '<div class="seat__body">' +
         '<div class="seat__name-row">' +
           '<span class="seat__name">' + esc(p.name) + (isMine(p) ? '<span class="seat__you">你</span>' : '') + '</span>' +
@@ -735,6 +814,10 @@
     if (p.type === 'tax') return '钢管弃牌';
     if (p.type === 'hanbing') return '寒冰剑';
     if (p.type === 'guitar') return '吉他';
+    if (p.type === 'defuse') return '拆弹器';
+    if (p.type === 'taser') return '电击枪';
+    if (p.type === 'daodun') return '我的刀盾';
+    if (p.type === 'dayun') return '大运';
     return '拼点中';
   }
 
@@ -780,6 +863,15 @@
         ' title="' + esc(EVENT_TEXT[e.id] || '') + '">' +
         '<b>' + esc(e.name) + '</b><i>余 ' + remain + ' 轮</i></span>';
     });
+    if (view.bait) {
+      var baitOwner = playerBySeat(view.bait.owner);
+      var baitTarget = playerBySeat(view.bait.seat);
+      chips.push('<span class="event-chip event-chip--bait" title="【诱饵弹】：从现在起直至' +
+        esc(baitOwner ? baitOwner.name : '拥有者') + '的下个回合开始，所有拼点的目标只能是' +
+        esc(baitTarget ? baitTarget.name : '诱饵目标') + '；其他每名玩家回合内可失去 1 点饱食度令其本回合失效">' +
+        '<b>诱饵弹 → ' + esc(baitTarget ? baitTarget.name : '?') + '</b>' +
+        '<i>' + (view.bait.lifted ? '本回合已解除' : '仅可对其拼点') + '</i></span>');
+    }
     if (truceLeft() > 0) {
       chips.unshift('<span class="event-chip event-chip--truce" title="开局休战：前几轮不能进行需要选定目标的行动">' +
         '<b>开局休战</b><i>余 ' + truceLeft() + ' 轮</i></span>');
@@ -810,7 +902,7 @@
       els.duelFollow.textContent = followPlayer ? followPlayer.name : '—';
       els.duelCard.innerHTML = duel.attack ? face(duel.attack) : (D ? D.cardBack('basic') : '');
       stampDuelCard(els.duelCard, duel.attack);
-      var weaponName = duel.weapon === 'zuolian' ? '左镰刀爪' : duel.weapon === 'youlian' ? '右镰刀爪' : '';
+      var weaponName = duel.weapon === 'zuolian' ? '巨镰左爪' : duel.weapon === 'youlian' ? '巨镰右爪' : '';
       els.duelState.textContent = pendingStatusText(view.pending) + (weaponName ? ' · ' + weaponName : '');
       if (duel.reply) {
         els.duelReply.hidden = false;
@@ -858,15 +950,24 @@
       return '【' + p.cardName + '】即将结算，是否打出【无懈可击】' + (p.nullified ? '取消抵消' : '令其失效') + '？';
     }
     if (p.type === 'preDuel') {
-      return p.role === 'follow'
-        ? '拼点前：你可以从【冰铠甲】【防暴盾牌】【反物质子弹】【.338马格南】【咱俩练练】中打出一张（每方每次拼点限一张），也可以跳过。先手打出的首张【杀】进入拼点后才会揭晓。'
-        : '你是先手，可以从【冰铠甲】【防暴盾牌】【反物质子弹】【.338马格南】中打出一张（每方每次拼点限一张），也可以跳过。';
+      var preNames = (p.options || []).map(function (uid) {
+        var c = findCard(uid);
+        return c ? '【' + c.name + '】' : '';
+      }).filter(Boolean).join('');
+      var soupTip = (p.options || []).some(function (uid) {
+        var c = findCard(uid);
+        return c && c.id === 'jitang';
+      }) ? '【鸡汤】需声明清汤或毒汤，拼点结束后对失败方生效。' : '';
+      return (p.role === 'follow'
+        ? '拼点前：你可以打出一张拼点前功能牌（每方每次拼点限一张），也可以跳过。先手打出的首张【杀】进入拼点后才会揭晓。'
+        : '你是先手，可以在拼点前打出一张拼点前的牌（每方每次拼点限一张），也可以跳过。') +
+        (preNames ? '可用：' + preNames + '。' : '') + soupTip;
     }
     if (p.type === 'preTurn') {
       return '回合开始前：你可以对 ' + targetName + ' 打出【惊堂木】【脑蚀】【视奸】中的一张，也可以跳过。';
     }
     if (p.type === 'extra') {
-      return '是否打出【T公司协议】，在当前回合结束后获得一个额外回合？';
+      return '是否在其他玩家的行动阶段开始前打出【T公司协议】，立刻获得一个完整的额外回合？';
     }
     if (p.type === 'convert') {
       return '开始阶段：可将一张基本牌变成随机功能牌（免费，每回合限一次），也可以跳过。';
@@ -877,13 +978,19 @@
         ? '【水滴】令你接牌无点数限制。'
         : '接牌：打出点数大于 ' + (p.threshold || 0) + ' 的【杀】【闪】或【防】' +
           (p.fangEqual ? '（用【防】接【杀】可同点）' : '') + '。';
-      var banText = (p.noFang ? '【右镰刀爪】禁止以【防】响应。' : '') +
+      var banText = (p.noFang ? '【巨镰右爪】禁止以【防】响应。' : '') +
         (p.noShan ? '【突击盾】令你不能出【闪】。' : '') +
-        (p.noSha ? '【魔弹】禁止以【杀】接【杀】。' : '');
+        (p.noSha ? '【魔弹】禁止以【杀】接【杀】。' : '') +
+        (p.noClubSha ? '【仁王盾】禁止你打出梅花【杀】。' : '') +
+        (p.noShaLimit ? '【电击枪】令你本回合拼点中只能使用一张【杀】。' : '') +
+        (p.noShaStreak ? '【沙漠之鹰】禁止你连续打出两张【杀】。' : '');
       return limitText + '【杀】可以反击，【防】可以夺取先手。' + banText;
     }
     if (p.type === 'continue') {
-      return '你可以打出点数大于 ' + (p.threshold || 0) + ' 的【杀】继续拼点，否则本次拼点结束。';
+      var contBan = (p.noClubSha ? '【仁王盾】禁止打出梅花【杀】。' : '') +
+        (p.noShaLimit ? '【电击枪】令你本回合拼点中只能使用一张【杀】。' : '') +
+        (p.noShaStreak ? '【沙漠之鹰】禁止连续打出两张【杀】。' : '');
+      return '你可以打出点数大于 ' + (p.threshold || 0) + ' 的【杀】继续拼点，否则本次拼点结束。' + contBan;
     }
     if (p.type === 'retake') {
       return (p.noShan ? '【突击盾】令你不能以【闪】夺回先手，只能放弃。' : '你可以打出点数大于 ' + (p.threshold || 0) + ' 的【闪】夺回先手，也可以放弃。');
@@ -891,8 +998,8 @@
     if (p.type === 'weapon') {
       var opts = p.weaponOptions || [];
       var tip = [];
-      if (opts.indexOf('zuolian') >= 0) tip.push('【左镰刀爪】需弃置两张基本牌，本杀视为 J 以上且命中后跳行动');
-      if (opts.indexOf('youlian') >= 0) tip.push('【右镰刀爪】禁止对方以【防】响应，伤害 +1 且拼点后结束行动');
+      if (opts.indexOf('zuolian') >= 0) tip.push('【巨镰左爪】需弃置两张基本牌，本杀点数至少视为 J，拼点胜利则对方下个行动阶段跳过');
+      if (opts.indexOf('youlian') >= 0) tip.push('【巨镰右爪】禁止对方以【防】响应，伤害 +1 且拼点后结束行动');
       return '拼点前：可以发动镰刀爪（' + tip.join('；') + '），也可以不用。';
     }
     if (p.type === 'tax') {
@@ -904,11 +1011,26 @@
     if (p.type === 'guitar') {
       return '【无名歌者的吉他】：弃置手牌中点数合计至少 16 的牌，令场上发生一件特殊事件，也可以放弃。';
     }
+    if (p.type === 'defuse') {
+      return '【拆弹器】：【' + (p.cardName || '功能牌') + '】即将生效，你可以弃置点数合计至少 13 的基本牌令其失效，也可以放弃。';
+    }
+    if (p.type === 'taser') {
+      return '【电击枪】：你令 ' + targetName + ' 直接进入濒死，可弃置其全部装备或所有非基础手牌，也可以跳过。';
+    }
+    if (p.type === 'daodun') {
+      return '【我的刀盾】：你可以视为立刻打出一张 ' + (p.point || 0) + ' 点【杀】，也可以放弃。';
+    }
+    if (p.type === 'dayun') {
+      return '【大运】：可令本次最终基础伤害变为 ' + (p.x || 0) + ' 点；需要在手里选中权重合计至少 ' + (p.x || 0) + ' 的牌弃置，也可以放弃。';
+    }
     if (p.type === 'pickCard') {
       return '选择 ' + targetName + ' 的一张手牌或装备（只看得到类别）。';
     }
     if (p.type === 'gongzuotai') {
-      return '【工作台】：选择一张基本牌弃置，然后摸一张装备牌。';
+      if (p.stage === 'discard') {
+        return '【工作台】：从刚摸到的 ' + (p.options || []).length + ' 张装备牌中选 ' + (p.need || 2) + ' 张弃置，保留其余的牌。';
+      }
+      return '【工作台】：选择一张基本牌弃置，然后摸三张装备牌并弃置其中两张。';
     }
     if (p.type === 'sixiang') {
       return '【思想钢印】：为 ' + targetName + ' 选择花色映射，前一种花色视为后一种，直到其回合结束。';
@@ -918,7 +1040,7 @@
       return '你看到了 ' + targetName + ' 的 ' + viewed + '，可以打出一张【杀】夺走它，也可以结束效果。';
     }
     if (p.type === 'dying') {
-      return '你濒死了：消耗饱食度回血，或用【治疗药水】自救，也可以放弃。';
+      return '你濒死了：可以消耗饱食度回血，也可以放弃。';
     }
     if (p.type === 'discard') {
       return '手牌权重 ' + handWeight(view.you.hand) + '，需弃至不超过 ' + discardLimit() +
@@ -964,11 +1086,12 @@
             ? '已选中两张功能牌，点击【整备】弃置它们并摸一张装备牌（消耗 1 点饱食度）。'
             : '整备需要两张基本牌或两张功能牌，再调整一下选择吧。';
         alert = true;
-      } else if (card && card.id === 'sha') {
+      } else if (card && (card.id === 'sha' || (card.type === 'basic' && nugefuAsSha()))) {
         var target = targetSeat === null ? null : playerBySeat(targetSeat);
+        var asSha = card.id !== 'sha' ? '（受【内格夫】影响当作【杀】）' : '';
         text = target
-          ? '已锁定 ' + target.name + '，点击【出杀】发起拼点。'
-          : '已选中【杀】，点一名其他玩家作为拼点目标。';
+          ? '已锁定 ' + target.name + '，点击【出杀】用【' + card.name + '】' + asSha + '发起拼点。'
+          : '已选中【' + card.name + '】' + asSha + '，点一名其他玩家作为拼点目标。';
         alert = true;
       } else if (card && card.type === 'equipment') {
         text = '已选中【' + card.name + '】，点击【装备】穿戴，或取消选择。';
@@ -994,11 +1117,23 @@
           if (e.id === 'zhian') notes.push('【治安】不能拼点');
           else if (e.id === 'cibao') notes.push('【磁暴】装备与功能牌失效');
           else if (e.id === 'fengrao') notes.push('【丰饶】无需弃牌');
+          else if (e.id === 'benghuai') notes.push('【崩坏】打出的牌会随机变化');
+          else if (e.id === 'baoluan') notes.push('【暴乱】拼点次数不限');
+          else if (e.id === 'chongzai') notes.push('【虫灾】弃牌上限减半');
+          else if (e.id === 'dizhen') notes.push('【地震】回合结束会失去装备与手牌');
         });
         if (truceLeft() > 0) notes.push('开局休战：不能选定他人');
+        var baitSeat = baitBlockedSeat();
+        if (baitSeat !== null) {
+          var baitP = playerBySeat(baitSeat);
+          notes.push('【诱饵弹】拼点只能以 ' + (baitP ? baitP.name : '诱饵目标') + ' 为目标（可失去 1 饱食度解除）');
+        }
         var mineNow = myPlayer();
         if (mineNow && mineNow.statuses) {
           if (mineNow.statuses.indexOf('黑域') >= 0) notes.push('【黑域】不能发起拼点');
+          if (mineNow.statuses.indexOf('禁拼') >= 0) notes.push('【内格夫】本回合不能拼点');
+          if (mineNow.statuses.indexOf('兵粮') >= 0) notes.push('【兵粮寸断】下回合开始不回复饱食度');
+          if (mineNow.statuses.indexOf('内格夫') >= 0) notes.push('【内格夫】基础牌可当【杀】打出');
           if (mineNow.statuses.indexOf('脑蚀') >= 0 && mineNow.statuses.indexOf('水母病') < 0) notes.push('【脑蚀】封锁整备与饱食度摸牌');
           if (mineNow.statuses.indexOf('明牌') >= 0) notes.push('【视奸】手牌公开');
         }
@@ -1063,7 +1198,10 @@
 
     var mine = myPlayer();
     var used = mine ? mine.duelsUsed : 0;
-    var info = '手牌 ' + hand.length + ' · 权重 ' + handWeight(hand) + ' · 本回合拼点 ' + used + '/3';
+    var duelUnlimited = eventOn('baoluan') || !!(mine && mine.statuses &&
+      (mine.statuses.indexOf('剧烈搏动') >= 0 || mine.statuses.indexOf('水母病') >= 0));
+    var info = '手牌 ' + hand.length + ' · 权重 ' + handWeight(hand) + ' · 本回合拼点 ' + used +
+      (duelUnlimited ? '/∞' : '/3');
     if (mine && (mine.equipment || mine.offhand)) {
       var names = [];
       if (mine.equipment) names.push(mine.equipment.name);
@@ -1134,12 +1272,12 @@
       var opts = p.weaponOptions || [];
       if (opts.indexOf('zuolian') >= 0) {
         var payReady = selected.length === 2 && selectedCards().every(function (c) { return c.type === 'basic'; });
-        addPendingBtn('左镰刀爪', 'ink', function () {
+        addPendingBtn('巨镰左爪', 'ink', function () {
           sendMove({ type: 'weapon', weapon: 'zuolian', cardUids: selected.slice() });
         }, !payReady, '先选中两张基本牌支付');
       }
       if (opts.indexOf('youlian') >= 0) {
-        addPendingBtn('右镰刀爪', 'accent', function () {
+        addPendingBtn('巨镰右爪', 'accent', function () {
           sendMove({ type: 'weapon', weapon: 'youlian' });
         });
       }
@@ -1178,6 +1316,45 @@
       return;
     }
 
+    if (p.type === 'defuse') {
+      var defuseSum = selectedCards().reduce(function (acc, c) { return acc + (c.point || 0); }, 0);
+      addPendingBtn('拆除（' + defuseSum + '/13）', 'accent', function () {
+        sendMove({ type: 'defuse', use: true, cardUids: selected.slice() });
+      }, defuseSum < 13, '选中的基本牌点数合计至少 13');
+      addPendingBtn('放弃', 'ghost', function () { sendMove({ type: 'defuse', use: false }); });
+      return;
+    }
+
+    if (p.type === 'taser') {
+      var taserTarget = p.targetSeat !== undefined && p.targetSeat !== null ? playerBySeat(p.targetSeat) : null;
+      var hasGear = !!(taserTarget && (taserTarget.equipment || taserTarget.offhand));
+      addPendingBtn('弃置其装备', 'accent', function () {
+        sendMove({ type: 'taser', action: 'equip' });
+      }, !hasGear, hasGear ? '' : '对方没有装备');
+      addPendingBtn('弃置其非基础手牌', 'accent', function () {
+        sendMove({ type: 'taser', action: 'hand' });
+      }, !(taserTarget && taserTarget.handCount > 0), '对方没有手牌');
+      addPendingBtn('跳过', 'ghost', function () { sendMove({ type: 'taser', action: 'pass' }); });
+      return;
+    }
+
+    if (p.type === 'daodun') {
+      addPendingBtn('刀盾出杀（' + (p.point || 0) + ' 点）', 'accent', function () {
+        sendMove({ type: 'daodun', use: true });
+      });
+      addPendingBtn('放弃', 'ghost', function () { sendMove({ type: 'daodun', use: false }); });
+      return;
+    }
+
+    if (p.type === 'dayun') {
+      var dayunWeight = selectedWeight();
+      addPendingBtn('发动大运（权重 ' + dayunWeight + '/' + (p.x || 0) + '）', 'accent', function () {
+        sendMove({ type: 'dayun', use: true, cardUids: selected.slice() });
+      }, dayunWeight < (p.x || 0) || selected.length === 0, '选中的牌权重合计至少 ' + (p.x || 0));
+      addPendingBtn('放弃', 'ghost', function () { sendMove({ type: 'dayun', use: false }); });
+      return;
+    }
+
     if (p.type === 'preDuel') {
       var pointSel = null;
       if (p.pointRequired) {
@@ -1195,10 +1372,28 @@
         wrap.appendChild(pointSel);
         els.pendingBtns.appendChild(wrap);
       }
+      var soupSel = null;
+      if (card && card.id === 'jitang') {
+        var soupWrap = document.createElement('label');
+        soupWrap.className = 'pending-select';
+        soupWrap.appendChild(document.createTextNode('鸡汤声明'));
+        soupSel = document.createElement('select');
+        var clearOpt = document.createElement('option');
+        clearOpt.value = 'clear';
+        clearOpt.textContent = '清汤';
+        var poisonOpt = document.createElement('option');
+        poisonOpt.value = 'poison';
+        poisonOpt.textContent = '毒汤';
+        soupSel.appendChild(clearOpt);
+        soupSel.appendChild(poisonOpt);
+        soupWrap.appendChild(soupSel);
+        els.pendingBtns.appendChild(soupWrap);
+      }
       addPendingBtn('打出', 'accent', function () {
         if (!card) return;
         var move = { type: 'preDuel', cardUid: card.uid };
         if (card.id === 'dunpai' && p.role === 'follow' && pointSel) move.point = Number(pointSel.value);
+        if (card.id === 'jitang') move.poison = !soupSel || soupSel.value === 'poison';
         sendMove(move);
       }, !card || !cardUsable(card), '先选中一张拼点前功能牌');
       addPendingBtn('跳过', 'ghost', function () { sendMove({ type: 'preDuel' }); });
@@ -1250,7 +1445,16 @@
     }
 
     if (p.type === 'gongzuotai') {
-      addPendingBtn('弃置并摸牌', 'accent', function () {
+      if (p.stage === 'discard') {
+        var need = p.need || 2;
+        var options = p.options || [];
+        var picked = selected.filter(function (uid) { return options.indexOf(uid) >= 0; });
+        addPendingBtn('弃置选中的 ' + picked.length + '/' + need + ' 张', 'accent', function () {
+          sendMove({ type: 'gongzuotai', cardUids: picked.slice() });
+        }, picked.length !== need, '在手里选中要弃置的装备牌');
+        return;
+      }
+      addPendingBtn('弃置并摸装备牌', 'accent', function () {
         if (!card) return;
         sendMove({ type: 'gongzuotai', cardUid: card.uid });
       }, !card || !cardUsable(card), '先选中一张基本牌');
@@ -1279,9 +1483,6 @@
       if (p.canHeal) {
         addPendingBtn('饱食度回血', 'accent', function () { sendMove({ type: 'dying', action: 'heal' }); });
       }
-      if (p.canPotion) {
-        addPendingBtn('使用【治疗药水】', 'ink', function () { sendMove({ type: 'dying', action: 'potion' }); });
-      }
       addPendingBtn('放弃', 'ghost', function () { sendMove({ type: 'dying', action: 'giveup' }); });
       return;
     }
@@ -1301,7 +1502,11 @@
     if (p.type === 'tax') return '钢管弃牌';
     if (p.type === 'hanbing') return '寒冰剑';
     if (p.type === 'guitar') return '吉他';
-    if (p.type === 'gongzuotai') return '整备';
+    if (p.type === 'defuse') return '拆弹器';
+    if (p.type === 'taser') return '电击枪';
+    if (p.type === 'daodun') return '我的刀盾';
+    if (p.type === 'dayun') return '大运';
+    if (p.type === 'gongzuotai') return p.stage === 'discard' ? '工作台弃牌' : '整备';
     if (p.type === 'sixiang') return '思想钢印';
     if (p.type === 'dengdua') return '登dua郎';
     if (p.type === 'dying') return '濒死';
@@ -1334,17 +1539,18 @@
 
     els.end.hidden = !turn;
 
+    var duelCard = !!(card && (card.id === 'sha' || (card.type === 'basic' && nugefuAsSha())));
     var showPlay = false;
     if (turn && selected.length === 1 && card && active) {
-      if (card.id === 'sha' || card.type === 'function') showPlay = true;
+      if (duelCard || card.type === 'function') showPlay = true;
     }
     els.play.hidden = !showPlay;
     if (showPlay) {
-      var block = card.type === 'function' ? functionBlockReason(card) : '';
-      var kind = card.id === 'sha' ? 'other' : functionTargetKind(card.id);
+      var block = card.type === 'function' ? functionBlockReason(card) : (duelCard ? duelLockText() : '');
+      var kind = duelCard ? 'other' : functionTargetKind(card.id);
       var target = targetSeat === null ? null : playerBySeat(targetSeat);
       var needTarget = kind !== 'self' && kind !== '';
-      els.play.textContent = card.id === 'sha'
+      els.play.textContent = duelCard
         ? (target ? '对 ' + target.name + ' 出杀' : '出杀')
         : (target && kind !== 'self' ? '对 ' + target.name + ' 打出【' + card.name + '】' : '打出【' + card.name + '】');
       setDisabled(els.play, !!block || (needTarget && !target), block || (needTarget ? '先点选一个目标' : ''));
@@ -1357,11 +1563,17 @@
         '需将手牌权重弃至不超过 ' + discardLimit() + '（基础 1 / 功能 2 / 装备 4）');
     }
 
-    els.inlineActions.hidden = !(p || showPlay);
-    els.inlineLabel.textContent = pendingLabelText(p);
+    var baitCan = !p && turn && view.bait && !view.bait.lifted && mine && mine.satiety >= 1;
+    els.inlineActions.hidden = !(p || showPlay || baitCan);
+    els.inlineLabel.textContent = p ? pendingLabelText(p) : (baitCan ? '诱饵弹' : '出牌');
     els.inlineLabel.className = 'inline-actions__label' +
       (p && (p.type === 'dying' || p.type === 'respond' || p.type === 'discard') ? ' inline-actions__label--danger' : '');
     renderPending();
+    if (!p && baitCan) {
+      var baitSeatP = playerBySeat(view.bait.seat);
+      addPendingBtn('解除限制（饱食 -1）', 'ghost', function () { sendMove({ type: 'baitOff' }); }, false,
+        '失去 1 点饱食度，本回合【诱饵弹】的限制失效（目标须为 ' + (baitSeatP ? baitSeatP.name : '诱饵目标') + '）');
+    }
 
     els.satLabel.innerHTML = mine
       ? SG.mcIcon('drumstick', mine.satiety > 0) + '<span>饱食 ' + mine.satiety + '/6</span>'
@@ -1383,8 +1595,10 @@
         brain ? '脑蚀：本回合无法整备' : (noSatiety ? '饱食度不足' : '先在手里选中两张同类牌'));
       setDisabled(els.equip, !(turn && selected.length === 1 && card && card.type === 'equipment'),
         '先选中一张装备牌');
+      var duelUnlimNow = eventOn('baoluan') || (mine && mine.statuses &&
+        (mine.statuses.indexOf('剧烈搏动') >= 0 || mine.statuses.indexOf('水母病') >= 0));
       els.actionHint.textContent = '本回合摸牌 ' + (mine ? mine.drawsUsed : 0) + (fengrao ? '/∞' : '/2') + ' · 已出杀 ' +
-        (mine ? mine.duelsUsed : 0) + '/3';
+        (mine ? mine.duelsUsed : 0) + (duelUnlimNow ? '/∞' : '/3');
     } else {
       setDisabled(els.heal, true, '');
       setDisabled(els.draw, true, '');
@@ -1798,9 +2012,15 @@
     var player = playerBySeat(seat);
     if (!player) return;
     if (!canTargetSeat(player)) {
+      var baitSeat = baitBlockedSeat();
+      var baitP = baitSeat === null ? null : playerBySeat(baitSeat);
       if (eventOn('zhian')) toast('【治安】生效中，期间不能发起拼点');
       else if (truceLeft() > 0) toast('开局休战：余 ' + truceLeft() + ' 轮，不能选定他人');
+      else if (player.statuses && player.statuses.indexOf('禁拼') >= 0) toast(player.name + ' 受【内格夫】影响，本回合不能成为拼点目标');
       else if (player.statuses && player.statuses.indexOf('黑域') >= 0) toast(player.name + ' 处于【黑域】，不能成为拼点目标');
+      else if (baitSeat !== null && player.seat !== baitSeat) {
+        toast('受【诱饵弹】影响，拼点只能以 ' + (baitP ? baitP.name : '诱饵目标') + ' 为目标');
+      }
       return;
     }
     targetSeat = targetSeat === seat ? null : seat;
@@ -1813,8 +2033,12 @@
     if (!card) return;
     var p = pendingMine() ? view.pending : null;
     if (!p && view.phase === 'play' && view.turn === view.you.seat && !cardUsable(card)) {
-      var lockMsg = card.id === 'sha' ? duelLockText()
-        : (targetLocked(card) ? '开局休战：余 ' + truceLeft() + ' 轮，不能对他人使用功能牌' : '');
+      var lockMsg = '';
+      if (card.id === 'sha' || (card.type === 'basic' && nugefuAsSha())) lockMsg = duelLockText();
+      else if (card.type === 'function' && isPlayableFunction(card.id)) {
+        lockMsg = functionBlockReason(card) ||
+          (targetLocked(card) ? '开局休战：余 ' + truceLeft() + ' 轮，不能对他人使用功能牌' : '');
+      }
       if (lockMsg) { toast(lockMsg); return; }
     }
     if (p && p.type === 'discard') {
@@ -1824,7 +2048,14 @@
       render(true);
       return;
     }
-    if (p && (p.type === 'weapon' || p.type === 'guitar')) {
+    if (p && p.type === 'gongzuotai' && p.stage === 'discard') {
+      var gzAt = selected.indexOf(uid);
+      if (gzAt >= 0) selected.splice(gzAt, 1);
+      else if (selected.length < (p.need || 2)) selected.push(uid);
+      render(true);
+      return;
+    }
+    if (p && (p.type === 'weapon' || p.type === 'guitar' || p.type === 'defuse' || p.type === 'dayun')) {
       var at = selected.indexOf(uid);
       if (at >= 0) selected.splice(at, 1);
       else if (p.type === 'weapon' ? selected.length < 2 : true) selected.push(uid);
@@ -1893,7 +2124,7 @@
     els.play.addEventListener('click', function () {
       var card = selectedCard();
       if (!card) return;
-      if (card.id === 'sha') {
+      if (card.id === 'sha' || (card.type === 'basic' && nugefuAsSha())) {
         if (targetSeat === null) { toast('先点选一名其他玩家作为目标'); return; }
         sendMove({ type: 'duel', cardUid: card.uid, targetSeat: targetSeat });
         return;

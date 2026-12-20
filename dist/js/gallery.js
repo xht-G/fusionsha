@@ -7,17 +7,26 @@
 
     var SET_CLASS = {
       '基础': 'basic',
-      '三国杀': 'sanguo',
+      '三国杀-标准': 'sanguo-standard',
+      '三国杀-军争': 'sanguo-junzhang',
       'DeadCells': 'deadcells',
       'Minecraft': 'minecraft',
       'ProjectMoon': 'projectmoon',
       'DeltaForce': 'deltaforce',
-      'Meme': 'meme',
+      'Meme-前现代': 'memepre',
+      'Meme-后现代': 'memepost',
       'Undertale': 'undertale',
       'Vocaloid': 'vocaloid',
       '三体': 'santi',
-      '基础事件-1': 'event'
+      'CounterStrike': 'counterstrike',
+      '基础事件-良性': 'event-good',
+      '基础事件-恶性': 'event-bad'
     };
+
+    var EXPANSION_SETS = [
+      'CounterStrike', 'DeadCells', 'DeltaForce', 'Meme-前现代', 'Meme-后现代', 'Minecraft',
+      'ProjectMoon', 'Undertale', 'Vocaloid', '三体', '三国杀-标准', '三国杀-军争'
+    ];
 
     var cardHost = document.getElementById('cardCatalog');
     if (cardHost) {
@@ -57,7 +66,7 @@
       var fn = data.functionCards.reduce(function (sum, c) { return sum + c.count; }, 0);
       var equip = data.equipmentCards.reduce(function (sum, c) { return sum + c.count; }, 0);
       var pct = function (n) { return data.deckSize ? (n / data.deckSize) * 100 : 0; };
-      var setCounts = ['三国杀', 'DeadCells', 'Minecraft', 'ProjectMoon', 'DeltaForce', 'Meme', 'Undertale', 'Vocaloid', '三体'].map(function (set) {
+      var setCounts = EXPANSION_SETS.map(function (set) {
         var n = data.cards.filter(function (c) { return c.set === set; }).length;
         return set + ' ' + n + ' 种';
       }).join(' · ');
@@ -86,7 +95,7 @@
       fillCount('type-' + type, data.cards.filter(function (c) { return c.type === type; }).length);
     });
     fillCount('set-all', data.cards.length);
-    ['基础', '三国杀', 'DeadCells', 'Minecraft', 'ProjectMoon', 'DeltaForce', 'Meme', 'Undertale', 'Vocaloid', '三体', '基础事件-1'].forEach(function (set) {
+    ['基础'].concat(EXPANSION_SETS, ['基础事件-良性', '基础事件-恶性']).forEach(function (set) {
       fillCount('set-' + set, data.cards.filter(function (c) { return c.set === set; }).length);
     });
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f2f8fd">
-  <meta name="description" content="融合杀卡牌图鉴：基本牌、三国杀、DeadCells、Minecraft、ProjectMoon、DeltaForce、Meme、Undertale、Vocaloid 与三体卡组，以及特殊事件牌，含 52 张扑克基本牌、扩展功能牌与装备牌的效果、SAYING 与牌背说明。">
+  <meta name="description" content="融合杀卡牌图鉴：基本牌、CounterStrike、DeadCells、DeltaForce、Meme-前现代、Meme-后现代、Minecraft、ProjectMoon、Undertale、Vocaloid、三体与三国杀卡组，以及 基础事件-良性 / 基础事件-恶性 特殊事件牌，含 52 张扑克基本牌、扩展功能牌与装备牌的效果、SAYING 与牌背说明。">
   <title>卡牌图鉴 · 融合杀</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/site.css">
@@ -42,10 +42,10 @@
       <h1 class="page-head__title">卡牌图鉴</h1>
       <p class="page-head__sub">
         牌堆由三类独立卡牌组成：<strong>52</strong> 张无王扑克基本牌，以及按来源分为
-        <strong>三国杀</strong>、<strong>DeadCells</strong>、<strong>Minecraft</strong>、<strong>ProjectMoon</strong>、<strong>DeltaForce</strong>、<strong>Meme</strong>、<strong>Undertale</strong>、<strong>Vocaloid</strong> 与 <strong>三体</strong>
-        九个卡组的功能牌与装备牌。
+        <strong>CounterStrike</strong>、<strong>DeadCells</strong>、<strong>DeltaForce</strong>、<strong>Meme-前现代</strong>、<strong>Meme-后现代</strong>、<strong>Minecraft</strong>、<strong>ProjectMoon</strong>、<strong>Undertale</strong>、<strong>Vocaloid</strong>、<strong>三体</strong> 与 <strong>三国杀-标准</strong>、<strong>三国杀-军争</strong>
+        十二个卡组的功能牌与装备牌。
         三类牌背颜色与标记不同，查看他人手牌时只能分辨类别，看不到点数。
-        另有 <strong>基础事件-1</strong> 批次的事件牌不进入牌堆：出现后在场上一段轮次内持续生效，可同时存在多件。
+        另有 <strong>基础事件-良性</strong> 与 <strong>基础事件-恶性</strong> 两个特殊事件包的事件牌不进入牌堆：出现后在场上一段轮次内持续生效，可同时存在多件。
       </p>
       <div class="filter-row" role="group" aria-label="按类型筛选卡牌">
         <button class="filter is-active" type="button" data-filter="all" aria-pressed="true">
@@ -72,23 +72,26 @@
         <button class="filter" type="button" data-set-filter="基础" aria-pressed="false">
           基础<span data-count="set-基础"></span>
         </button>
-        <button class="filter" type="button" data-set-filter="三国杀" aria-pressed="false">
-          三国杀<span data-count="set-三国杀"></span>
+        <button class="filter" type="button" data-set-filter="CounterStrike" aria-pressed="false">
+          CounterStrike<span data-count="set-CounterStrike"></span>
         </button>
         <button class="filter" type="button" data-set-filter="DeadCells" aria-pressed="false">
           DeadCells<span data-count="set-DeadCells"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="DeltaForce" aria-pressed="false">
+          DeltaForce<span data-count="set-DeltaForce"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="Meme-前现代" aria-pressed="false">
+          Meme-前现代<span data-count="set-Meme-前现代"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="Meme-后现代" aria-pressed="false">
+          Meme-后现代<span data-count="set-Meme-后现代"></span>
         </button>
         <button class="filter" type="button" data-set-filter="Minecraft" aria-pressed="false">
           Minecraft<span data-count="set-Minecraft"></span>
         </button>
         <button class="filter" type="button" data-set-filter="ProjectMoon" aria-pressed="false">
           ProjectMoon<span data-count="set-ProjectMoon"></span>
-        </button>
-        <button class="filter" type="button" data-set-filter="DeltaForce" aria-pressed="false">
-          DeltaForce<span data-count="set-DeltaForce"></span>
-        </button>
-        <button class="filter" type="button" data-set-filter="Meme" aria-pressed="false">
-          Meme<span data-count="set-Meme"></span>
         </button>
         <button class="filter" type="button" data-set-filter="Undertale" aria-pressed="false">
           Undertale<span data-count="set-Undertale"></span>
@@ -99,8 +102,17 @@
         <button class="filter" type="button" data-set-filter="三体" aria-pressed="false">
           三体<span data-count="set-三体"></span>
         </button>
-        <button class="filter" type="button" data-set-filter="基础事件-1" aria-pressed="false">
-          基础事件-1<span data-count="set-基础事件-1"></span>
+        <button class="filter" type="button" data-set-filter="三国杀-标准" aria-pressed="false">
+          三国杀-标准<span data-count="set-三国杀-标准"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="三国杀-军争" aria-pressed="false">
+          三国杀-军争<span data-count="set-三国杀-军争"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="基础事件-良性" aria-pressed="false">
+          基础事件-良性<span data-count="set-基础事件-良性"></span>
+        </button>
+        <button class="filter" type="button" data-set-filter="基础事件-恶性" aria-pressed="false">
+          基础事件-恶性<span data-count="set-基础事件-恶性"></span>
         </button>
       </div>
     </header>

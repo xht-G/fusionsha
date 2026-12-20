@@ -15,7 +15,7 @@
   }
 
   O.client.from('leaderboard')
-    .select('id, game_name, avatar_url, elo, games, wins')
+    .select('id, game_name, avatar_url, elo, games, wins, pinned_achievements')
     .limit(10)
     .then(function (res) {
       if (res.error) throw res.error;
@@ -29,6 +29,7 @@
           '<span class="leader-row__rank">' + (index + 1) + '</span>' +
           O.avatarHtml({ game_name: row.game_name, avatar_url: row.avatar_url }, 'avatar avatar--xs') +
           '<span class="leader-row__name">' + O.escapeHtml(row.game_name) + '</span>' +
+          O.achievementBadge(O.firstPinned(row)) +
           '<span class="leader-row__record">' + row.games + ' 局 · ' + row.wins + ' 胜</span>' +
           '<b class="leader-row__elo">' + row.elo + '</b>' +
         '</a>';
