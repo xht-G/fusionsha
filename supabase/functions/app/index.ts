@@ -87,6 +87,11 @@ function profileOf(member: MemberRow): { game_name: string; account_id: string; 
   return raw || { game_name: '玩家', account_id: '', avatar_url: null };
 }
 
+function humanWinnerId(state: GameState): string | null {
+  const winner = state.players.find((p) => p.id === state.winnerId && !p.isBot);
+  return winner ? winner.id : null;
+}
+
 async function finalizeGame(
   admin: ReturnType<typeof serviceClient>,
   gameId: string,
@@ -285,7 +290,7 @@ Deno.serve(async (req) => {
             state,
             version: version + 1,
             status: nextStatus,
-            winner_id: state.winnerId,
+            winner_id: humanWinnerId(state),
             deadline: state.deadline,
             updated_at: new Date().toISOString()
           })
@@ -358,7 +363,7 @@ Deno.serve(async (req) => {
         state: next,
         version: game.version + 1,
         status: nextStatus,
-        winner_id: next.winnerId,
+        winner_id: humanWinnerId(next),
         deadline: next.deadline,
         updated_at: new Date().toISOString()
       })
